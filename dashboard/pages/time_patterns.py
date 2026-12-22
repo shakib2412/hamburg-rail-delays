@@ -1,6 +1,5 @@
 """Time patterns: when are delays worst? Weekday-by-hour heatmap."""
 
-import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -30,7 +29,7 @@ column, base = (
 
 weekday = df["service_date"].map(lambda d: d.isoweekday())
 cells = group_rates(df.assign(iso_weekday=weekday), ["iso_weekday", "planned_hour"])
-cells.loc[cells[base] < min_cell, column] = np.nan  # too few stops to show a rate
+cells.loc[cells[base] < min_cell, column] = float("nan")  # too few stops to show a rate
 
 grid = cells.pivot(index="iso_weekday", columns="planned_hour", values=column)
 stops = cells.pivot(index="iso_weekday", columns="planned_hour", values=base)
