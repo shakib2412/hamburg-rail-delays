@@ -19,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("export", help="export small aggregates for the dashboard and report")
     sub.add_parser("analyze", help="run the analysis queries and save their results")
     sub.add_parser("all", help="build, quality, export and analyze (ingest must be done)")
+    question = sub.add_parser("ask", help="ask a question in plain English (needs an LLM)")
+    question.add_argument("question")
+    evaluation = sub.add_parser("evaluate", help="run the 25-question LLM evaluation")
+    evaluation.add_argument("--limit", type=int, help="only the first N questions")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -30,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
 
         run_ingest(settings, force=args.force)
         return 0
+
+    if args.command in ("ask", "evaluate"):
+        return _llm_command(args, settings)
 
     from hamburg_rail import analysis, build, export, quality
 
@@ -46,6 +53,31 @@ def main(argv: list[str] | None = None) -> int:
         except quality.QualityError as error:
             logging.error("%s", error)
             return 1
+    return 0
+
+
+def _llm_command(args: argparse.Namespace, settings) -> int:
+    from hamburg_rail import ask, evaluate
+
+    config = ask.config_from_env()
+    if config is None:
+        logging.error("Set LLM_BASE_URL and LLM_MODEL first (see .env.example).")
+        return 1
+    if args.command == "evaluate":
+        rows = evaluate.run_evaluation(config, settings.aggregates_dir, args.limit)
+        attacks = evaluate.run_attacks(config, settings.aggregates_dir)
+        evaluate.save(rows, config, attacks)
+        correct = sum(r.status == "correct" for r in rows)
+        logging.info("accuracy: %d of %d", correct, len(rows))
+        return 0
+    con = ask.default_connection(settings.aggregates_dir)
+    result = ask.ask(config, con, args.question)
+    print(f"SQL:\n{result.sql}\n")
+    if result.error:
+        print(f"Not run: {result.error}")
+        return 1
+    print(result.result.data.to_string(index=False))
+    print(f"\n{result.answer}")
     return 0
 
 

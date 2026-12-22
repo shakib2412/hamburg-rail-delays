@@ -61,3 +61,13 @@ def test_overview_numbers_match_the_analysis_query() -> None:
     values = {m.label: m.value for m in at.metric}
     assert values["Arrivals on time"] == "90.6%"  # sql/analysis/01_overall_kpis.sql: 0.9057
     assert values["Planned stops"] == "9,643,010"
+
+
+def test_ask_page_runs_no_input_without_llm(monkeypatch) -> None:
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    at = run("ask")
+    assert not at.exception
+    assert len(at.text_input) == 0  # nothing a visitor types can reach the database
+    verdicts = at.dataframe[-1].value["Result"].tolist()
+    assert verdicts and "allowed" not in verdicts
