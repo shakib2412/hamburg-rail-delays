@@ -19,7 +19,7 @@ Run on 2026-12-22 over 2025-12 to 2026-11 (9,776,092 ingested rows, 9,713,626 fa
 | `rows_without_plan` | warning | warn | 62,437 | Rows with no planned time, no train type and no delay; dropped |
 | `unknown_stations` | warning | pass | 0 | Every Hamburg-like station name is in the reviewed list |
 | `unknown_train_types` | warning | pass | 0 | After adding 8 rare types found by this check (`DB`, `GV`, `ic`, ...) |
-| `impossible_time_order` | warning | warn | 21,938 | Actual departure before actual arrival, median gap 3 minutes |
+| `impossible_time_order` | warning | warn | 21,938 | Planned or actual departure before arrival (21,929 by actual times, 63 by planned times), median actual gap 3 minutes |
 | `extreme_delays` | warning | warn | 46 | Arrivals over 300 minutes late, maximum 488 |
 | `negative_delays` | warning | warn | 3,706 | Arrivals over 5 minutes early, minimum -611 |
 | `missing_hours` | warning | warn | 186 | Hamburg hours with far fewer stops than usual, see below |

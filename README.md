@@ -99,7 +99,7 @@ flowchart LR
 - **SQL and data modelling:** a star schema (`fact_train_stop` with station, line, date and hour
   dimensions) and four marts, all in plain `.sql` files. Analysis queries use CTEs, window
   functions (`LAG`, rolling sums, `RANK`) and `QUALIFY`.
-- **Python pipeline:** idempotent ingest that reads 4.3 GB of remote Parquet and keeps 5.4%,
+- **Python pipeline:** idempotent ingest that reads 4.3 GB of remote Parquet and keeps 5.5% of the rows,
   logs rows read and kept, retries, and falls back to download-filter-delete.
 - **Data quality:** 13 checks with error or warning severity. Errors stop the pipeline. Each
   check has a good and a bad hand-made test case.
