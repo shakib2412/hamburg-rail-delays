@@ -87,6 +87,6 @@ lines and weekday-hour cells with fewer than **1,000** stops in the punctuality 
 The numbers here are not comparable one to one with Deutsche Bahn's monthly figure:
 
 - Only Hamburg stations are counted, not whole train runs across Germany.
-- All operators in the data are included (for example metronom, nordbahn, AKN, Flixtrain), not
-  only DB trains.
+- All operators in the data are included, for example metronom, nordbahn, AKN and Flixtrain.
+  The official figure covers DB passenger trains.
 - Some hours are missing in the source data (see `docs/data_quality.md`).

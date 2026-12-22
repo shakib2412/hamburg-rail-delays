@@ -21,8 +21,8 @@ The warehouse is one DuckDB file (`data/warehouse.duckdb`, not in Git) built by
 | | `agg_line_station_daily` | day x line x station x train type |
 | Quality | `quality_results`, `quality_missing_hours` | one row per check / per flagged hour |
 
-The marts and aggregates store counts (planned, cancelled, punctuality base, on time) and not
-only rates. Counts can be summed after filtering; rates cannot.
+The marts and aggregates store the counts behind every rate (planned, cancelled, punctuality
+base, on time), because counts can be summed after filtering and rates cannot.
 
 ## Star schema
 
