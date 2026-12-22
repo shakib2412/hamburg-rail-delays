@@ -67,6 +67,8 @@ most cancelled stops are fully cancelled (S-Bahn: 3.15% fully, 0.19% only partly
 | No planned time at all | Dropped from the fact table, counted by the quality check `rows_without_plan` | No day, hour, train type or delay can be assigned (62,437 rows) |
 | Buses (`Bus`, `SEV`) | In the fact table with `is_rail = false`, excluded from both bases | The question is about trains |
 | Freight and light engines (`GV`, `LPFT`) | Same as buses | Not passenger trains |
+| No train type | Kept as `UNKNOWN`, excluded from both bases, reported by `unknown_train_types` | It could be a bus or a train (0 rows in the real data) |
+| Train type not in `config/train_types.csv` | Counted as rail, reported by `unknown_train_types` | New types are usually new rail products; the warning asks for a review |
 
 ## Other metrics
 

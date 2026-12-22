@@ -1,17 +1,173 @@
-# Hamburg Rail Delay Dashboard
+# Hamburg Rail Delays
 
-How reliable are trains at Hamburg's stations, and when, where and on which lines do delays
-and cancellations happen?
+How punctual are trains at Hamburg's 57 stations, and when, where and on which lines do delays
+and cancellations happen? This project answers that from 9.7 million train stops between
+December 2025 and November 2026, with a DuckDB pipeline, data quality checks and a Streamlit
+dashboard.
 
-> Work in progress. This is an independent student project. It is not affiliated with or
-> endorsed by Deutsche Bahn.
+**Live demo:** not deployed yet. Run it locally with the commands below.
 
-## Data source and licence
+![Dashboard overview page](docs/screenshots/overview.jpg)
 
-Train data: Deutsche Bahn, via the
-[piebro/deutsche-bahn-data](https://github.com/piebro/deutsche-bahn-data) project
-([Hugging Face dataset](https://huggingface.co/datasets/piebro/deutsche-bahn-data)),
-licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-This project filters the data to Hamburg stations and aggregates it.
+## Three findings
 
-Code: MIT licence, see [LICENSE](LICENSE).
+1. **90.6% of arrivals were on time** (under 6 minutes late; 7,956,994 of 8,785,004 arrivals),
+   and 3.6% of planned stops were cancelled. January 2026 was the weakest month: 86.1% on time
+   and 13.2% of stops cancelled. The last three months (88.6%) were 1.2 percentage points worse
+   than the first three (89.8%).
+2. **The big stations do worst.** Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) rank
+   lowest among the stations. Long-distance trains are far less punctual at Hamburg stations
+   than the S-Bahn: ICE arrivals were on time 55.7% of the time, S-Bahn line S3 88.4% and S2
+   96.1%.
+3. **Weekday evenings are the worst time.** The slot with the lowest punctuality is Wednesday
+   18:00 (78.9% on time, 78,060 arrivals). All ten of the worst weekday-hour slots are between
+   17:00 and 19:00, Monday to Friday.
+
+The data says when and where trains were late, never why. This project makes no claim about
+causes.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    HF[("Hugging Face<br/>monthly Parquet, all of Germany")] -->|"ingest: DuckDB reads remotely,<br/>keeps 60 Hamburg EVA numbers"| INT[("data/interim<br/>180 MB, not in Git")]
+    CFG["config/<br/>reviewed station list, train types"] --> BUILD
+    INT --> BUILD["build: SQL staging and marts"]
+    BUILD --> WH[("DuckDB warehouse<br/>star schema + marts")]
+    WH --> QC["13 quality checks"]
+    QC -->|errors| STOP(["pipeline stops"])
+    QC --> EXP["export"]
+    EXP --> AGG[("data/aggregates<br/>4.5 MB, in Git")]
+    AGG --> DASH["Streamlit dashboard"]
+    AGG --> CSV["monthly_summary.csv"] --> GAS["Apps Script monthly email"]
+    AGG --> ASK["Ask your data<br/>LLM + SQL guard"]
+```
+
+## What the project shows
+
+- **SQL and data modelling:** a star schema (`fact_train_stop` with station, line, date and hour
+  dimensions) and four marts, all in plain `.sql` files. Analysis queries use CTEs, window
+  functions (`LAG`, rolling sums, `RANK`) and `QUALIFY`.
+- **Python pipeline:** idempotent ingest that reads 4.3 GB of remote Parquet and keeps 5.4%,
+  logs rows read and kept, retries, and falls back to download-filter-delete.
+- **Data quality:** 13 checks with error or warning severity. Errors stop the pipeline. Each
+  check has a good and a bad hand-made test case.
+- **Dashboard:** four pages with filters for date, station and train type, colour-blind-safe
+  colours, rates always shown with stop counts.
+- **Automation:** a Google Apps Script that emails a monthly comparison and never sends the
+  same month twice.
+- **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
+  allowlisted, run read-only and time-limited.
+- **Testing:** 139 pytest tests and a Node test for the Apps Script logic, run in GitHub
+  Actions with `ruff`.
+
+## How to run it
+
+You need [uv](https://docs.astral.sh/uv/) and Git.
+
+```bash
+git clone https://github.com/<your-user>/hamburg-rail-delays.git
+cd hamburg-rail-delays
+uv sync
+uv run streamlit run dashboard/app.py
+```
+
+The dashboard runs on the small aggregates in `data/aggregates`. To rebuild everything from the
+source data (a few minutes; DuckDB reads only the needed columns of about 4.3 GB of Parquet
+files over the network):
+
+```bash
+uv run hamburg-rail ingest
+uv run hamburg-rail all
+```
+
+`uv run pytest` runs the tests. The period and thresholds are in `config/settings.toml`.
+
+## Data model and metrics
+
+The full model, with a Mermaid diagram, is in [docs/data_model.md](docs/data_model.md). One row
+of `fact_train_stop` is one train stop at one Hamburg station.
+
+The definitions are in [docs/metrics.md](docs/metrics.md). In short:
+
+- **On time** means arriving less than 6 minutes late, the threshold Deutsche Bahn uses for
+  its own punctuality figure. The source column `delay_in_min` turned out to be the departure
+  delay, so the arrival delay is computed from the arrival times.
+- **Punctuality rate** = on-time arrivals / arrivals that were not cancelled and have an actual
+  time. First stops have no arrival and are not counted.
+- **Cancellation rate** = stops with the arrival or the departure cancelled / all planned
+  stops. Additional stops, buses and freight are left out of both rates.
+- Groups with fewer than 1,000 arrivals are shown but not ranked.
+
+Hamburg means the city of Hamburg. The 57 stations were checked one by one against the data
+([config/stations.csv](config/stations.csv)); two names were traps: Harburg (Schwab) is in
+Bavaria, and Großburgwedel is near Hannover. Hamburg Hbf, Altona and Harburg each have two EVA
+numbers, which are merged.
+
+## Data quality and limitations
+
+All error checks pass on the real data. The warnings, explained in
+[docs/data_quality.md](docs/data_quality.md):
+
+| Check | Rows | Note |
+|---|---:|---|
+| Rows without any planned time | 62,437 | dropped |
+| Departure before arrival | 21,938 | does not affect arrival delay |
+| Arrivals over 300 minutes late | 46 | kept, maximum 488 |
+| Arrivals over 5 minutes early | 3,706 | most likely source errors, 0.04% of arrivals |
+| Hours with far fewer stops than usual | 186 | collection gaps in the source |
+
+Limitations:
+
+- **Missing hours.** The source misses some hours, most of them in July 2026 (78 detected
+  here, 102 reported by the dataset). Stop counts in those months are too low.
+- **Hamburg stations only.** A train counts once at every Hamburg station it stops at, so
+  S-Bahn lines dominate the totals.
+- **Not the official figure.** Deutsche Bahn counts whole train runs of DB trains; this
+  project counts all operators, at Hamburg stations only.
+- **No causes.** The data has no reasons for delays or cancellations.
+- **Daylight saving.** Times are German local time without a zone; the details are in
+  [docs/decisions.md](docs/decisions.md).
+
+## LLM evaluation
+
+The "Ask your data" page turns a question into one DuckDB query. Every query passes three
+layers before results come back:
+
+1. A parser check (`src/hamburg_rail/sql_guard.py`): exactly one `SELECT`, only eight mart and
+   dimension tables, no table functions, no file or environment functions, no functions that
+   build huge strings or lists.
+2. A separate read-only database that holds only those tables, with file, network and
+   extension access switched off and the settings locked.
+3. A limit of 1,000 rows, 256 MB of memory and 5 seconds.
+
+`tests/test_ask.py` tries 38 harmful queries (writes, several statements, `COPY`, `ATTACH`,
+reading `.env`, `getenv`, system tables, a 1.5-billion-character string) and checks that each
+is blocked. A second set runs the same attacks directly on the database to show that layer 2
+holds even without layer 1.
+
+The public demo never calls a model and runs no visitor input. It shows saved results from the
+evaluation.
+
+**The evaluation has not been run yet.** It is ready: 25 questions with hand-checked SQL in
+[eval/questions.json](eval/questions.json), compared by result, not by SQL text, plus ten
+prompt-injection attempts. It needs a model, which is not installed yet. The result will go
+here and into `docs/llm_evaluation.md`, whatever the score.
+
+## Data source, licence and attribution
+
+- Data: Deutsche Bahn, published by the
+  [piebro/deutsche-bahn-data](https://github.com/piebro/deutsche-bahn-data) project on
+  [Hugging Face](https://huggingface.co/datasets/piebro/deutsche-bahn-data), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I filtered the data to Hamburg
+  stations and aggregated it.
+- Code: MIT licence, see [LICENSE](LICENSE).
+- This is an independent student project. It is not affiliated with or endorsed by Deutsche
+  Bahn.
+
+## Use of AI
+
+I built this project with an AI coding assistant (Claude Code). I wrote the project brief: the
+questions, the tech stack, the rules and the phases. Claude Code wrote most of the code, SQL,
+tests and documentation from that brief. Every decision and its reason is recorded in
+[docs/decisions.md](docs/decisions.md).
