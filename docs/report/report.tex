@@ -92,14 +92,18 @@
 
 % ---------------------------------------------------------------- title
 \thispagestyle{plain}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[accent] (current page.north west) rectangle ([yshift=-7mm]current page.north east);
+\end{tikzpicture}%
+\vspace*{0mm}\noindent
 {\sffamily
-{\LARGE\bfseries Train punctuality at Hamburg stations}\par\vspace{5pt}
-{\large\color{muted} Where, when and on which lines trains run late: an analysis of
-\nFactRows{} train stops}\par\vspace{10pt}
-{\normalsize\bfseries Shakib Al Hasan}\par\vspace{1pt}
-{\small M.Sc.\ Data Science and Artificial Intelligence, Universit\"at Hamburg}\par
-\vspace{1pt}{\small December 2026}\par}
-\vspace{10pt}
+{\fontsize{24}{28}\selectfont\bfseries Train punctuality at Hamburg stations}\par\vspace{6pt}
+{\large\color{muted} Where, when and on which lines trains run late:
+an analysis of \nFactRows{} train stops}\par\vspace{8pt}
+{\color{accent}\rule{\linewidth}{1.2pt}}\par\vspace{4pt}
+{\normalsize\bfseries Shakib Al Hasan}\hfill{\small December 2026}\par\vspace{1pt}
+{\small\color{muted} M.Sc.\ Data Science and Artificial Intelligence, Universit\"at Hamburg}\par}
+\vspace{8pt}
 
 \noindent\colorbox{panel}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
 \vspace{8pt}
@@ -366,9 +370,9 @@ dashboard's data quality page.
   \item \textbf{Missing hours.} The collection skipped \nMissingTotal{} hours in this period,
         \nMissingJul{} of them in July 2026, as published by the dataset author. Months with
         many missing hours have too few stops and are marked in every chart.
-  \item \textbf{Not the official figure.} Deutsche Bahn counts whole train runs of its own
-        services. This project counts every operator, once at each Hamburg station where a
-        train stops, so the numbers cannot be compared one to one.
+  \item \textbf{Not the official figure.} Deutsche Bahn counts whole runs of its own trains;
+        this project counts every operator at each Hamburg stop, so the two are not directly
+        comparable.
   \item \textbf{No causes.} The data shows when and where trains were late, never why.
 \end{itemize}
 
@@ -447,6 +451,8 @@ Punctuality definition:
 Bahn, P\"unktlichkeitswerte}.\par}
 
 \vspace{4pt}
-{\small\color{muted} Built with help from an AI coding assistant (Claude Code).}
+{\small\color{muted} \textbf{Use of AI.} I built this project with help from an AI coding
+assistant (Claude Code). I set the questions, the rules and the plan; the assistant wrote most
+of the code and text from that brief.}
 
 \end{document}
