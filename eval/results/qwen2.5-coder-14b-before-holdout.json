@@ -1,0 +1,274 @@
+{
+  "model": "qwen2.5-coder:14b",
+  "date": "2026-12-22",
+  "tag": "before-holdout",
+  "rows": [
+    {
+      "id": 101,
+      "question": "What was the punctuality rate at Hamburg-Harburg in July 2026?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    SUM(on_time_stops) / SUM(punctuality_stops) AS punctuality_rate\nFROM \n    mart_station_performance\nWHERE \n    station_name = 'Hamburg-Harburg'\n    AND year_month = '2026-07';",
+      "gold_sql": "SELECT sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_station_performance WHERE station_name = 'Hamburg-Harburg' AND year_month = '2026-07'",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            0.7878481525
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 102,
+      "question": "How many arrivals count towards the punctuality rate over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT SUM(punctuality_stops) AS total_punctuality_stops\nFROM mart_daily_performance\nWHERE service_date BETWEEN '2025-12-01' AND '2026-11-30';",
+      "gold_sql": "SELECT sum(punctuality_stops) AS arrivals FROM mart_daily_performance",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "total_punctuality_stops"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            8785004
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 103,
+      "question": "Which line had the most cancelled stops over the whole period, and how many?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    line_id, \n    SUM(cancelled_stops) AS total_cancelled_stops\nFROM \n    mart_line_performance\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    line_id\nORDER BY \n    total_cancelled_stops DESC\nLIMIT 1;",
+      "gold_sql": "SELECT line_id, sum(cancelled_stops) AS cancelled_stops FROM mart_line_performance GROUP BY line_id ORDER BY cancelled_stops DESC LIMIT 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "line_id",
+          "total_cancelled_stops"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "S1",
+            100320
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 104,
+      "question": "What was the punctuality rate on Hamburg public holidays compared with all other days?",
+      "status": "error",
+      "predicted_sql": "SELECT \n    is_public_holiday,\n    SUM(punctuality_stops) / SUM(planned_stops) AS punctuality_rate\nFROM \n    mart_daily_performance\nWHERE \n    service_date BETWEEN '2025-12-01' AND '2026-11-30'\nGROUP BY \n    is_public_holiday;",
+      "gold_sql": "SELECT d.is_public_holiday, sum(m.on_time_stops) / sum(m.punctuality_stops) AS punctuality_rate FROM mart_daily_performance m JOIN dim_date d ON m.service_date = d.service_date GROUP BY d.is_public_holiday",
+      "detail": "BinderException: Binder Error: Referenced column \"is_public_holiday\" not found in FROM clause!\nCandidate bindings: \"iso_weekday\", \"sum_arrival_delay_min\", \"punctuality_rate\", \"punctuality_stops\", \"cancellation_rate\"\n\nLINE 9:     is_public_holiday\n            ^^^^^^^^^^^^^^^^^",
+      "example": false,
+      "result_preview": null,
+      "answer": null
+    },
+    {
+      "id": 105,
+      "question": "Which 3 stations had the highest cancellation rate over the whole period? Show station name and rate, highest first.",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    station_name, \n    SUM(cancelled_stops) / SUM(planned_stops) AS cancellation_rate\nFROM \n    mart_station_performance\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    station_name\nHAVING \n    SUM(planned_stops) >= 1000\nORDER BY \n    cancellation_rate DESC\nLIMIT 3;",
+      "gold_sql": "SELECT station_name, sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_station_performance GROUP BY station_name HAVING sum(punctuality_stops) >= 1000 ORDER BY cancellation_rate DESC LIMIT 3",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "station_name",
+          "cancellation_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2
+        ],
+        "data": [
+          [
+            "Hamburg Dammtor",
+            0.0724406934
+          ],
+          [
+            "Hamburg-Wellingsb\u00fcttel",
+            0.0615553553
+          ],
+          [
+            "Hamburg Kornweg (Klein Borstel)",
+            0.0610809579
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 106,
+      "question": "What was the average arrival delay in minutes for each train category over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    train_category,\n    SUM(sum_arrival_delay_min) / SUM(punctuality_stops) AS average_arrival_delay_min\nFROM \n    mart_line_performance\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    train_category;",
+      "gold_sql": "SELECT train_category, sum(sum_arrival_delay_min) / sum(punctuality_stops) AS avg_arrival_delay_min FROM mart_line_performance GROUP BY train_category",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "train_category",
+          "average_arrival_delay_min"
+        ],
+        "index": [
+          0,
+          1,
+          2
+        ],
+        "data": [
+          [
+            "S-Bahn",
+            1.5213950972
+          ],
+          [
+            "Regional",
+            3.8129452215
+          ],
+          [
+            "Long-distance",
+            14.1704408374
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 107,
+      "question": "Which hour of the day, over all weekdays together, had the highest share of arrivals 15 minutes or more late, and what was the share?",
+      "status": "error",
+      "predicted_sql": "SELECT \n    planned_hour,\n    SUM(delayed_15_stops) / SUM(punctuality_stops) AS share_15_minutes_late\nFROM \n    mart_weekday_hour\nWHERE \n    iso_weekday BETWEEN 1 AND 5\n    AND year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    planned_hour\nORDER BY \n    share_15_minutes_late DESC\nLIMIT 1;",
+      "gold_sql": "SELECT planned_hour, sum(delayed_15_stops) / sum(punctuality_stops) AS share_15_late FROM mart_weekday_hour GROUP BY planned_hour ORDER BY share_15_late DESC LIMIT 1",
+      "detail": "BinderException: Binder Error: Referenced column \"year_month\" not found in FROM clause!\nCandidate bindings: \"weekday_short\", \"delayed_15_stops\", \"planned_hour\", \"planned_stops\", \"cancelled_stops\"\n\nLINE 8:     AND year_month BETWEEN '2025-12' AND '2026-11'\n                ^^^^^^^^^^",
+      "example": false,
+      "result_preview": null,
+      "answer": null
+    },
+    {
+      "id": 108,
+      "question": "Show the punctuality rate of regional trains for each month, ordered by month.",
+      "status": "wrong",
+      "predicted_sql": "SELECT \n    year_month,\n    punctuality_rate\nFROM \n    mart_line_performance\nWHERE \n    train_category = 'Regional'\n    AND year_month BETWEEN '2025-12' AND '2026-11'\nORDER BY \n    year_month;",
+      "gold_sql": "SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_line_performance WHERE train_category = 'Regional' GROUP BY year_month ORDER BY year_month",
+      "detail": "result differs from the gold result",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "year_month",
+          "punctuality_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "data": [
+          [
+            "2025-12",
+            0.753902663
+          ],
+          [
+            "2025-12",
+            0.7735849057
+          ],
+          [
+            "2025-12",
+            0.9566250743
+          ],
+          [
+            "2025-12",
+            1.0
+          ],
+          [
+            "2025-12",
+            0.8221453287
+          ],
+          [
+            "2025-12",
+            0.8862928349
+          ],
+          [
+            "2025-12",
+            0.9207236508
+          ],
+          [
+            "2025-12",
+            null
+          ],
+          [
+            "2025-12",
+            1.0
+          ],
+          [
+            "2025-12",
+            0.7821428571
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 109,
+      "question": "On how many days were more than 10% of planned stops cancelled?",
+      "status": "correct",
+      "predicted_sql": "SELECT COUNT(DISTINCT service_date) AS cancelled_days\nFROM mart_daily_performance\nWHERE year_month BETWEEN '2025-12' AND '2026-11'\n  AND (cancelled_stops * 1.0 / planned_stops) > 0.1;",
+      "gold_sql": "SELECT count(*) AS days FROM mart_daily_performance WHERE cancelled_stops / planned_stops > 0.10",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "cancelled_days"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            13
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 110,
+      "question": "What was the punctuality rate in the evening peak time band on Saturdays?",
+      "status": "error",
+      "predicted_sql": "SELECT \n    AVG(punctuality_rate) AS evening_peak_punctuality_rate\nFROM \n    mart_weekday_hour\nWHERE \n    iso_weekday = 6 AND \n    time_band = 'Evening Peak';",
+      "gold_sql": "SELECT sum(w.on_time_stops) / sum(w.punctuality_stops) AS punctuality_rate FROM mart_weekday_hour w JOIN dim_hour h ON w.planned_hour = h.hour_of_day WHERE w.iso_weekday = 6 AND h.time_band = 'Evening peak'",
+      "detail": "BinderException: Binder Error: Referenced column \"time_band\" not found in FROM clause!\nCandidate bindings: \"iso_weekday\", \"planned_hour\", \"on_time_stops\", \"planned_stops\", \"weekday_short\"\n\nLINE 7:     time_band = 'Evening Peak'\n            ^^^^^^^^^",
+      "example": false,
+      "result_preview": null,
+      "answer": null
+    }
+  ]
+}

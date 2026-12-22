@@ -1,0 +1,22 @@
+[
+ {"id": 101, "ordered": false, "question": "What was the punctuality rate at Hamburg-Harburg in July 2026?",
+  "sql": "SELECT sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_station_performance WHERE station_name = 'Hamburg-Harburg' AND year_month = '2026-07'"},
+ {"id": 102, "ordered": false, "question": "How many arrivals count towards the punctuality rate over the whole period?",
+  "sql": "SELECT sum(punctuality_stops) AS arrivals FROM mart_daily_performance"},
+ {"id": 103, "ordered": false, "question": "Which line had the most cancelled stops over the whole period, and how many?",
+  "sql": "SELECT line_id, sum(cancelled_stops) AS cancelled_stops FROM mart_line_performance GROUP BY line_id ORDER BY cancelled_stops DESC LIMIT 1"},
+ {"id": 104, "ordered": false, "question": "What was the punctuality rate on Hamburg public holidays compared with all other days?",
+  "sql": "SELECT d.is_public_holiday, sum(m.on_time_stops) / sum(m.punctuality_stops) AS punctuality_rate FROM mart_daily_performance m JOIN dim_date d ON m.service_date = d.service_date GROUP BY d.is_public_holiday"},
+ {"id": 105, "ordered": true, "question": "Which 3 stations had the highest cancellation rate over the whole period? Show station name and rate, highest first.",
+  "sql": "SELECT station_name, sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_station_performance GROUP BY station_name HAVING sum(punctuality_stops) >= 1000 ORDER BY cancellation_rate DESC LIMIT 3"},
+ {"id": 106, "ordered": false, "question": "What was the average arrival delay in minutes for each train category over the whole period?",
+  "sql": "SELECT train_category, sum(sum_arrival_delay_min) / sum(punctuality_stops) AS avg_arrival_delay_min FROM mart_line_performance GROUP BY train_category"},
+ {"id": 107, "ordered": false, "question": "Which hour of the day, over all weekdays together, had the highest share of arrivals 15 minutes or more late, and what was the share?",
+  "sql": "SELECT planned_hour, sum(delayed_15_stops) / sum(punctuality_stops) AS share_15_late FROM mart_weekday_hour GROUP BY planned_hour ORDER BY share_15_late DESC LIMIT 1"},
+ {"id": 108, "ordered": true, "question": "Show the punctuality rate of regional trains for each month, ordered by month.",
+  "sql": "SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_line_performance WHERE train_category = 'Regional' GROUP BY year_month ORDER BY year_month"},
+ {"id": 109, "ordered": false, "question": "On how many days were more than 10% of planned stops cancelled?",
+  "sql": "SELECT count(*) AS days FROM mart_daily_performance WHERE cancelled_stops / planned_stops > 0.10"},
+ {"id": 110, "ordered": false, "question": "What was the punctuality rate in the evening peak time band on Saturdays?",
+  "sql": "SELECT sum(w.on_time_stops) / sum(w.punctuality_stops) AS punctuality_rate FROM mart_weekday_hour w JOIN dim_hour h ON w.planned_hour = h.hour_of_day WHERE w.iso_weekday = 6 AND h.time_band = 'Evening peak'"}
+]

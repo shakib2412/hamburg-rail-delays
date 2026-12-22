@@ -34,18 +34,48 @@ TIMEOUT_SECONDS = 5.0
 MEMORY_LIMIT = "256MB"
 
 TABLE_NOTES = {
-    "mart_daily_performance": "one row per day, all Hamburg stations together",
-    "mart_station_performance": "one row per station and month",
-    "mart_line_performance": "one row per line and month",
-    "mart_weekday_hour": "one row per ISO weekday (1 = Monday) and planned hour, whole period",
+    "mart_daily_performance": (
+        "one row per day, all Hamburg stations and lines together; join dim_date on "
+        "service_date for holidays or weekday names"
+    ),
+    "mart_station_performance": "one row per station and month; no line or hour columns",
+    "mart_line_performance": (
+        "one row per line and month; no station or hour columns. For long-distance trains "
+        "line_id is mostly the train type (ICE, IC, RJ, ...), so 'train type' questions use "
+        "line_id here with train_category = 'Long-distance'"
+    ),
+    "mart_weekday_hour": (
+        "one row per ISO weekday (1 = Monday) and planned hour, summed over the whole period; "
+        "it has no year_month, station or line. For time bands join dim_hour on "
+        "planned_hour = hour_of_day"
+    ),
     "dim_station": "one row per station; n_eva > 1 means several EVA numbers were merged",
     "dim_line": (
-        "one row per line; most long-distance lines are named by train type (ICE, IC, ...), "
-        "a few that have a line number keep it (FLX20)"
+        "one row per line with train_category, has_line_number and train_types; it has no "
+        "counts, so never use it for rates"
     ),
     "dim_date": "one row per day with weekday, Hamburg public holidays and day_type",
-    "dim_hour": "one row per hour of day with its time_band",
+    "dim_hour": "one row per hour of day (hour_of_day) with its time_band",
 }
+
+COUNT_NOTES = """Count columns, the same in every mart:
+- planned_stops: all planned rail stops. Base of the cancellation rate only.
+- cancelled_stops: planned stops whose arrival or departure was cancelled.
+- punctuality_stops: arrivals that ran and have a known delay. Base of every arrival metric.
+  It is NOT the number of on-time arrivals.
+- on_time_stops: arrivals less than 6 minutes late.
+- delayed_15_stops: arrivals 15 or more minutes late.
+- sum_arrival_delay_min: summed arrival delay in minutes.
+The columns punctuality_rate, cancellation_rate and avg_arrival_delay_min hold the rate of one
+row only. Never average or sum them; recompute from the summed counts."""
+
+FORMULAS = """Formulas (always on summed counts over the rows you need):
+- punctuality rate = sum(on_time_stops) / sum(punctuality_stops)
+- cancellation rate = sum(cancelled_stops) / sum(planned_stops)
+- average arrival delay in minutes = sum(sum_arrival_delay_min) / sum(punctuality_stops)
+- share 15+ minutes late = sum(delayed_15_stops) / sum(punctuality_stops)
+- share late (6+ minutes) = 1 - sum(on_time_stops) / sum(punctuality_stops)
+Never divide punctuality_stops by planned_stops, and never use a rate column inside avg()."""
 
 
 # ---------------------------------------------------------------- database
@@ -187,13 +217,16 @@ punctuality at Hamburg stations from December 2025 to November 2026.
 Tables:
 {schema}
 
+{counts}
+
+{formulas}
+
 Rules:
-- Write exactly one SELECT statement. Use only the tables above.
-- Rates are fractions between 0 and 1. Never average rates: compute them from summed counts,
-  for example sum(on_time_stops) / sum(punctuality_stops) for punctuality,
-  sum(cancelled_stops) / sum(planned_stops) for cancellations,
-  sum(sum_arrival_delay_min) / sum(punctuality_stops) for the average arrival delay,
-  sum(delayed_15_stops) / sum(punctuality_stops) for the share 15+ minutes late.
+- Write exactly one SELECT statement. Use only the tables above, and only columns that the
+  table you select from really has.
+- Every column in the SELECT list that is not inside an aggregate must be in GROUP BY. To
+  compare months (for example a change from the month before), aggregate per month in a CTE
+  first, then use a window function such as LAG on the result.
 - When ranking stations, lines or time slots, ignore groups with fewer than 1,000 stops in
   sum(punctuality_stops) unless the question says otherwise.
 - year_month is text like '2026-01'. Weekdays: iso_weekday 1 = Monday ... 7 = Sunday.
@@ -220,7 +253,12 @@ def extract_sql(text: str) -> str:
 
 def generate_sql(config: LLMConfig, con: duckdb.DuckDBPyConnection, question: str) -> str:
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT.format(schema=schema_text(con))},
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT.format(
+                schema=schema_text(con), counts=COUNT_NOTES, formulas=FORMULAS
+            ),
+        },
         {"role": "user", "content": question},
     ]
     return extract_sql(chat(config, messages))

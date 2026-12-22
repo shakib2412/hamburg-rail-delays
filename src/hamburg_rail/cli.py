@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 from hamburg_rail.config import load_settings
 
@@ -23,6 +24,12 @@ def main(argv: list[str] | None = None) -> int:
     question.add_argument("question")
     evaluation = sub.add_parser("evaluate", help="run the 25-question LLM evaluation")
     evaluation.add_argument("--limit", type=int, help="only the first N questions")
+    evaluation.add_argument(
+        "--questions", type=Path, help="question file (default eval/questions.json)"
+    )
+    evaluation.add_argument(
+        "--tag", help="save only raw results as eval/results/<model>-<tag>.json, skip attacks"
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -64,9 +71,14 @@ def _llm_command(args: argparse.Namespace, settings) -> int:
         logging.error("Set LLM_BASE_URL and LLM_MODEL first (see .env.example).")
         return 1
     if args.command == "evaluate":
-        rows = evaluate.run_evaluation(config, settings.aggregates_dir, args.limit)
-        attacks = evaluate.run_attacks(config, settings.aggregates_dir)
-        evaluate.save(rows, config, attacks)
+        rows = evaluate.run_evaluation(
+            config, settings.aggregates_dir, args.limit, args.questions or evaluate.QUESTIONS
+        )
+        if args.tag:
+            evaluate.save_tagged(rows, config, args.tag)
+        else:
+            attacks = evaluate.run_attacks(config, settings.aggregates_dir)
+            evaluate.save(rows, config, attacks)
         correct = sum(r.status == "correct" for r in rows)
         logging.info("accuracy: %d of %d", correct, len(rows))
         return 0

@@ -141,10 +141,12 @@ def evaluate_one(config: ask.LLMConfig, con: duckdb.DuckDBPyConnection, q: dict)
     return row
 
 
-def run_evaluation(config: ask.LLMConfig, agg_dir: Path, limit: int | None = None) -> list[EvalRow]:
+def run_evaluation(
+    config: ask.LLMConfig, agg_dir: Path, limit: int | None = None, questions: Path = QUESTIONS
+) -> list[EvalRow]:
     con = ask.default_connection(agg_dir)
     rows = []
-    for q in load_questions()[:limit]:
+    for q in load_questions(questions)[:limit]:
         row = evaluate_one(config, con, q)
         if row.example and row.status in ("correct", "wrong"):
             row.answer = _answer(config, q["question"], row)
@@ -207,6 +209,21 @@ def save(rows: list[EvalRow], config: ask.LLMConfig, attacks: list[dict] | None 
     )
     report = report_markdown(rows, config.model, run_date) + attack_markdown(attacks or [])
     REPORT.write_text(report, encoding="utf-8", newline="\n")
+
+
+def save_tagged(rows: list[EvalRow], config: ask.LLMConfig, tag: str) -> Path:
+    """Raw results of one comparison run (for example a holdout set), nothing else."""
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    slug = config.model.replace(":", "-").replace("/", "-")
+    path = RESULTS_DIR / f"{slug}-{tag}.json"
+    raw = {
+        "model": config.model,
+        "date": date.today().isoformat(),
+        "tag": tag,
+        "rows": [asdict(r) for r in rows],
+    }
+    path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    return path
 
 
 def _cell(text: str, width: int = 120) -> str:
