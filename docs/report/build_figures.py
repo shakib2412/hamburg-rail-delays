@@ -16,7 +16,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from hamburg_rail.metrics import group_rates, month_name, rank_groups, totals
+from hamburg_rail.metrics import (
+    group_rates,
+    month_name,
+    rank_groups,
+    totals,
+    weakest_numbered_lines,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 AGG = ROOT / "data" / "aggregates"
@@ -46,6 +52,7 @@ def main() -> None:
     monthly = pd.read_csv(AGG / "monthly_summary.csv", dtype={"month": str})
     wh = pd.read_parquet(AGG / "mart_weekday_hour.parquet")
     lines = pd.read_parquet(AGG / "mart_line_performance.parquet")
+    dim_line = pd.read_parquet(AGG / "dim_line.parquet")
     quality = pd.read_parquet(AGG / "quality_results.parquet")
     evaluation = json.loads(
         (ROOT / "eval" / "results" / "qwen2.5-coder-14b.json").read_text(encoding="utf-8")
@@ -166,18 +173,23 @@ def main() -> None:
     ice = group_rates(lines[lines["line_id"] == "ICE"], ["line_id"]).iloc[0]
     m["OnTimeICE"] = pct(ice["punctuality_rate"])
 
-    # Lines. Long-distance trains have no line number, so their "line" is the train type.
+    # Lines. Most long-distance trains have no line number, so their line_id is the train
+    # type; some long-distance lines (FlixTrain) do have one, so select by has_line_number.
     ln = rank_groups(lines, "line_id", meta["min_stops_for_ranking"])
-    ln = ln[ln["ranked"]].merge(
-        lines[["line_id", "train_category"]].drop_duplicates(), on="line_id"
-    )
-    numbered = ln[ln["train_category"] != "Long-distance"].nsmallest(5, "punctuality_rate")
+    ln = ln[ln["ranked"]].merge(dim_line[["line_id", "train_category", "has_line_number"]])
+    numbered = weakest_numbered_lines(lines, dim_line, meta["min_stops_for_ranking"])
     line_rows(numbered)
-    ld = ln[ln["train_category"] == "Long-distance"].nsmallest(1, "punctuality_rate").iloc[0]
+    worst = numbered.iloc[0]
+    cats = numbered["train_category"].iloc[1:]
+    ld = ln[(ln["train_category"] == "Long-distance") & ~ln["has_line_number"]]
+    ld = ld.nsmallest(1, "punctuality_rate").iloc[0]
     m |= {
         "RankedLines": str(len(ln)),
-        "WorstLine": numbered.iloc[0]["line_id"],
-        "WorstLineOnTime": pct(numbered.iloc[0]["punctuality_rate"]),
+        "WorstLine": worst["line_id"],
+        "WorstLineCategory": worst["train_category"].lower(),
+        "WorstLineOnTime": pct(worst["punctuality_rate"]),
+        "WorstLineArrivals": tex_num(worst["punctuality_stops"]),
+        "OtherLinesCategory": cats.iloc[0].lower() if cats.nunique() == 1 else "mixed",
         "WorstLdType": ld["line_id"],
         "WorstLdTypeOnTime": pct(ld["punctuality_rate"]),
         "WorstLdTypeArrivals": tex_num(ld["punctuality_stops"]),

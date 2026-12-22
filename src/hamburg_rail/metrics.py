@@ -71,6 +71,21 @@ def rank_groups(df: pd.DataFrame, by: str, min_stops: int) -> pd.DataFrame:
     return g.sort_values(["ranked", "punctuality_rate"], ascending=[False, True])
 
 
+def weakest_numbered_lines(
+    lines: pd.DataFrame, dim_line: pd.DataFrame, min_stops: int, n: int = 5
+) -> pd.DataFrame:
+    """The n weakest ranked lines that have a real line number, from any train category.
+
+    Most long-distance trains have no line number, so their line_id is the train type
+    (ICE, IC, ...). Some long-distance lines, such as FlixTrain, do carry a number.
+    """
+    ranked = rank_groups(lines, "line_id", min_stops)
+    ranked = ranked[ranked["ranked"]].merge(
+        dim_line[["line_id", "train_category", "has_line_number"]], on="line_id"
+    )
+    return ranked[ranked["has_line_number"]].nsmallest(n, "punctuality_rate")
+
+
 def month_name(year_month: str) -> str:
     """'2026-04' -> 'Apr 2026', the one month format used in the dashboard."""
     return pd.Timestamp(f"{year_month}-01").strftime("%b %Y")

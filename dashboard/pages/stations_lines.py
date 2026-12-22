@@ -118,8 +118,9 @@ elif view == "Lines":
     ranked = ranked.merge(load("dim_line")[["line_id", "train_category"]], on="line_id")
     ranked["line_label"] = ranked["line_id"] + " · " + ranked["train_category"]
     st.caption(
-        "Long-distance trains have no line number in the data, so they are grouped by train "
-        "type (ICE, IC, ...). A line is measured only at its Hamburg stops."
+        "Most long-distance trains (ICE, IC, EC and others) have no line number in the data, "
+        "so they are grouped by train type. Long-distance lines that do have a number, such "
+        "as FlixTrain lines, keep it. A line is measured only at its Hamburg stops."
     )
     if not ranked["ranked"].any():
         st.info("No line has enough stops in this selection to be ranked.")

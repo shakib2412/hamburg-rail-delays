@@ -10,6 +10,7 @@ from hamburg_rail.metrics import (
     monthly_summary_text,
     rank_groups,
     totals,
+    weakest_numbered_lines,
 )
 
 
@@ -104,3 +105,39 @@ def test_summary_has_no_missing_note_for_complete_months() -> None:
 def test_summary_does_not_call_two_seasons_a_trend() -> None:
     text = " ".join(monthly_summary_text(six_months([0] * 6), many_missing=24))
     assert "not proof of a trend" in text
+
+
+def test_weakest_numbered_lines_include_long_distance_lines_with_a_number() -> None:
+    lines = pd.DataFrame(
+        {
+            "line_id": ["ICE", "FLX10", "RB31", "RE6"],
+            "planned_stops": [100, 100, 100, 100],
+            "cancelled_stops": [0, 0, 0, 0],
+            "punctuality_stops": [100, 100, 100, 100],
+            "on_time_stops": [10, 30, 60, 70],
+            "delayed_15_stops": [0, 0, 0, 0],
+            "sum_arrival_delay_min": [0, 0, 0, 0],
+        }
+    )
+    dim_line = pd.DataFrame(
+        {
+            "line_id": ["ICE", "FLX10", "RB31", "RE6"],
+            "train_category": ["Long-distance", "Long-distance", "Regional", "Regional"],
+            "has_line_number": [False, True, True, True],
+        }
+    )
+    out = weakest_numbered_lines(lines, dim_line, min_stops=50, n=2)
+    assert out["line_id"].tolist() == ["FLX10", "RB31"]
+
+
+def test_real_data_weakest_numbered_line_is_flx10() -> None:
+    from pathlib import Path
+
+    agg = Path(__file__).resolve().parents[1] / "data" / "aggregates"
+    lines = pd.read_parquet(agg / "mart_line_performance.parquet")
+    dim_line = pd.read_parquet(agg / "dim_line.parquet")
+    worst = weakest_numbered_lines(lines, dim_line, min_stops=1000).iloc[0]
+    assert worst["line_id"] == "FLX10"
+    assert worst["train_category"] == "Long-distance"
+    assert int(worst["punctuality_stops"]) == 1313
+    assert round(100 * worst["punctuality_rate"], 1) == 35.6
