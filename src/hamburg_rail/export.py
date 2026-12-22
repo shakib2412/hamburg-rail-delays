@@ -51,6 +51,14 @@ def run_export(settings: Settings) -> None:
             "min_stops_for_ranking": settings.min_stops_for_ranking,
             "fact_rows": con.execute("SELECT count(*) FROM fact_train_stop").fetchone()[0],
             "source_rows_hamburg": con.execute("SELECT count(*) FROM stg_train_stop").fetchone()[0],
+            # Fact rows left out of every rate: bus and other non-rail stops, and stops that
+            # are not in the timetable. Explains fact_rows vs. the planned stops in the marts.
+            "non_rail_rows": con.execute(
+                "SELECT count(*) FROM fact_train_stop WHERE NOT is_rail"
+            ).fetchone()[0],
+            "additional_stop_rows": con.execute(
+                "SELECT count(*) FROM fact_train_stop WHERE is_rail AND is_additional_stop"
+            ).fetchone()[0],
         }
     (out / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8", newline="\n")
 

@@ -1,9 +1,11 @@
 {
-  "built_at": "2026-12-22T19:09:18+00:00",
+  "built_at": "2026-12-22T20:57:08+00:00",
   "first_month": "2025-12",
   "last_month": "2026-11",
   "on_time_threshold_min": 6,
   "min_stops_for_ranking": 1000,
   "fact_rows": 9713626,
-  "source_rows_hamburg": 9776092
+  "source_rows_hamburg": 9776092,
+  "non_rail_rows": 10697,
+  "additional_stop_rows": 59919
 }

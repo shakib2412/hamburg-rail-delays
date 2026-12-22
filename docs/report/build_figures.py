@@ -166,6 +166,39 @@ def main() -> None:
     ice = group_rates(lines[lines["line_id"] == "ICE"], ["line_id"]).iloc[0]
     m["OnTimeICE"] = pct(ice["punctuality_rate"])
 
+    # Lines. Long-distance trains have no line number, so their "line" is the train type.
+    ln = rank_groups(lines, "line_id", meta["min_stops_for_ranking"])
+    ln = ln[ln["ranked"]].merge(
+        lines[["line_id", "train_category"]].drop_duplicates(), on="line_id"
+    )
+    numbered = ln[ln["train_category"] != "Long-distance"].nsmallest(5, "punctuality_rate")
+    line_rows(numbered)
+    ld = ln[ln["train_category"] == "Long-distance"].nsmallest(1, "punctuality_rate").iloc[0]
+    m |= {
+        "RankedLines": str(len(ln)),
+        "WorstLine": numbered.iloc[0]["line_id"],
+        "WorstLineOnTime": pct(numbered.iloc[0]["punctuality_rate"]),
+        "WorstLdType": ld["line_id"],
+        "WorstLdTypeOnTime": pct(ld["punctuality_rate"]),
+        "WorstLdTypeArrivals": tex_num(ld["punctuality_stops"]),
+    }
+
+    # The two weakest stations within each train category
+    within = group_rates(agg, ["station_id", "train_category"]).set_index(
+        ["station_id", "train_category"]
+    )
+    for tag, sid in (("Worst", top.iloc[0]["station_id"]), ("Second", top.iloc[1]["station_id"])):
+        for name in CATEGORIES:
+            key = name.replace("-", "").replace(" ", "")
+            m[f"{tag}Station{key}"] = pct(within.loc[(sid, name), "punctuality_rate"])
+
+    # Fact rows vs. planned stops in the marts
+    m["NonRailRows"] = tex_num(meta["non_rail_rows"])
+    m["AdditionalRows"] = tex_num(meta["additional_stop_rows"])
+    assert meta["fact_rows"] - meta["non_rail_rows"] - meta["additional_stop_rows"] == int(
+        t["planned_stops"]
+    ), "fact rows minus excluded rows must equal the planned stops"
+
     # Weekday x hour: late share per hour, weekdays vs weekend, slots with >= 100 arrivals
     min_cell = max(50, meta["min_stops_for_ranking"] // 10)
     wh = wh.copy()
@@ -316,16 +349,25 @@ QUALITY_LABELS = {
 }
 
 
+def line_rows(numbered: pd.DataFrame) -> None:
+    """LaTeX rows for the weakest lines table."""
+    rows = [
+        f"{r.line_id} & {r.train_category} & {pct(r.punctuality_rate)}\\% & "
+        f"{tex_num(r.punctuality_stops)} \\\\"
+        for r in numbered.itertuples()
+    ]
+    body = "\n".join(rows)
+    (OUT / "data" / "line_rows.tex").write_text(
+        f"\\newcommand{{\\LineRows}}{{\n{body}\n}}\n", encoding="utf-8"
+    )
+
+
 def quality_table(quality: pd.DataFrame) -> None:
-    """LaTeX rows for the quality check table."""
-    status = {"pass": "Pass", "warn": "Warning", "fail": "Failed"}
+    """LaTeX rows for the quality checks that gave a warning or failed."""
     rows = []
-    for _, q in quality.iterrows():
+    for _, q in quality[quality["status"] != "pass"].iterrows():
         label = QUALITY_LABELS.get(q["check_id"], q["check_id"].replace("_", " "))
-        rows.append(
-            f"{label} & {q['severity']} & {status.get(q['status'], q['status'])} & "
-            f"{tex_num(q['failing_rows'])} \\\\"
-        )
+        rows.append(f"{label} & {tex_num(q['failing_rows'])} \\\\")
     body = "\n".join(rows)
     (OUT / "data" / "quality_rows.tex").write_text(
         f"\\newcommand{{\\QualityRows}}{{\n{body}\n}}\n", encoding="utf-8"
