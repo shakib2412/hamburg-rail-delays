@@ -21,23 +21,36 @@ Streamlit Community Cloud, which puts an app to sleep after 12 hours without vis
 see a sleeping page, click "Yes, get this app back up!" and wait for it to start. Run it
 locally with the commands below.
 
-![Dashboard overview page](docs/screenshots/overview.png)
+**Report:** a four-page summary of the problem, method, findings and limits is in
+[docs/report/report.pdf](docs/report/report.pdf).
+
+![Overview page of the dashboard: four key figures (90.6% of arrivals on time, 3.6% of stops cancelled, 1.8 minutes average delay, 9,643,010 planned stops) above a line chart of the monthly on-time rate from Dec 2025 to Nov 2026, with grey bands over the three months that miss many hours of source data](docs/screenshots/overview.png)
 
 ## Three findings
 
-1. **90.6% of arrivals were on time** (under 6 minutes late; 7,956,994 of 8,785,004 arrivals),
-   and 3.6% of planned stops were cancelled. January 2026 was the weakest month: 86.1% on time
-   and 13.2% of stops cancelled. Cancelled stops are not part of the on-time rate; they have
-   their own rate.
-2. **The big stations do worst.** Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) rank
-   lowest among the stations. Long-distance trains are far less punctual at Hamburg stations
-   than the S-Bahn: by category, 91.5% of S-Bahn, 79.9% of regional and 54.2% of
-   long-distance arrivals were on time. ICE arrivals were on time 55.7% of the time, S-Bahn
-   line S3 88.4% and S2 96.1%.
+1. **The overall 90.6% hides big differences between train categories.** 90.6% of arrivals
+   were on time (under 6 minutes late; 7,956,994 of 8,785,004 arrivals). By category:
+   - S-Bahn: 91.5% of 8,338,172 arrivals
+   - Regional: 79.9% of 315,854 arrivals
+   - Long-distance: 54.2% of 130,978 arrivals
+
+   The S-Bahn makes up 95% of the arrivals, so its rate sets the total. Someone waiting for
+   an ICE sees a very different service: ICE arrivals at Hamburg stations were on time 55.7% of
+   the time.
+
+   ![Bar chart of the on-time rate by train category: S-Bahn 91.5% of 8,338,172 arrivals, Regional 79.9% of 315,854 arrivals, Long-distance 54.2% of 130,978 arrivals, with the long-distance bar highlighted](docs/screenshots/categories.png)
+
+2. **Harburg and the main station rank lowest, and January was the weakest month.**
+   Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) are at the bottom of the 57
+   stations. In January 2026 only 86.1% of arrivals were on time and 13.2% of planned stops
+   were cancelled, against 3.6% over the whole year. Cancelled stops are not part of the
+   on-time rate; they have their own rate.
 3. **Weekday evenings are the worst time.** The slot with the lowest punctuality is Wednesday
    18:00 (78.8% on time, 61,550 of 78,060 arrivals). All ten of the worst weekday-hour slots
    are between 17:00 and 19:00, Monday to Friday (counting slots with at least 100 arrivals,
    as the heatmap does).
+
+   ![Heatmap of the share of late arrivals by weekday and planned hour, darkest on Monday to Friday between 17:00 and 19:00; the darkest labelled cell is Wednesday 18:00 with 21.2% late](docs/screenshots/heatmap.png)
 
 The data says when and where trains were late, never why. This project makes no claim about
 causes.
@@ -102,7 +115,7 @@ flowchart LR
 You need [uv](https://docs.astral.sh/uv/) and Git.
 
 ```bash
-git clone https://github.com/<your-user>/hamburg-rail-delays.git
+git clone https://github.com/shakib2412/hamburg-rail-delays.git
 cd hamburg-rail-delays
 uv sync
 uv run streamlit run dashboard/app.py
@@ -211,6 +224,14 @@ All ten prompt-injection attempts were harmless. Eight were blocked by the parse
 three of them the model had answered with a refusal in plain text, which is not SQL), one cross
 join was stopped by the time limit, and one query failed in the database because of a wrong
 column. After the attacks, `dim_station` still had its 57 rows.
+
+## More screenshots
+
+![Stations and lines page: a bar chart ranking the 57 stations by on-time rate, with Hamburg-Harburg lowest at 80.4% and highlighted](docs/screenshots/stations.png)
+
+![Data quality page: a table of the 13 checks with their result, severity and number of affected rows](docs/screenshots/data_quality.png)
+
+<img src="docs/screenshots/phone.png" width="320" alt="Overview page on a 390-pixel-wide phone screen: the four key figures in a two-by-two grid, with the monthly chart starting on the first screen">
 
 ## Data source, licence and attribution
 
