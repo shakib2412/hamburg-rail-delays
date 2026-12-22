@@ -1,0 +1,9 @@
+{
+  "built_at": "2026-12-22T17:11:48+00:00",
+  "first_month": "2025-12",
+  "last_month": "2026-11",
+  "on_time_threshold_min": 6,
+  "min_stops_for_ranking": 1000,
+  "fact_rows": 9713626,
+  "source_rows_hamburg": 9776092
+}

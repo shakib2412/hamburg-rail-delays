@@ -1,0 +1,11 @@
+worst_rank,station_name,punctuality_stops,punctuality_rate,cancellation_rate,avg_arrival_delay_min
+1,Hamburg-Harburg,250764,0.8038,0.047,4.35
+2,Hamburg Hbf,553983,0.8415,0.0474,3.64
+3,Hamburg Dammtor,183965,0.8641,0.0724,3.12
+4,Hamburg-Altona,309418,0.8697,0.036,2.97
+5,Hamburg-Neugraben,93159,0.8779,0.0478,2.08
+6,Hamburg Elbgaustraße,114439,0.8818,0.0567,1.86
+7,Hamburg-Wilhelmsburg,148221,0.8887,0.0402,1.92
+8,Hamburg-Harburg Rathaus,141584,0.8903,0.0511,1.95
+9,Hamburg-Heimfeld,135392,0.8915,0.0493,1.88
+10,Hamburg-Hammerbrook,151650,0.892,0.0391,1.95

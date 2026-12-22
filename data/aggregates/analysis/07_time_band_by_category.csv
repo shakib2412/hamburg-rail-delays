@@ -1,0 +1,16 @@
+train_category,time_band,punctuality_stops,punctuality_rate,cancellation_rate
+Long-distance,Evening,18450.0,0.4449,0.0806
+Long-distance,Evening peak,15284.0,0.4608,0.0899
+Long-distance,Daytime,36201.0,0.5198,0.0769
+Long-distance,Night,8149.0,0.5397,0.056
+Long-distance,Morning peak,13864.0,0.6282,0.0619
+Regional,Evening,41396.0,0.7726,0.0655
+Regional,Evening peak,43470.0,0.7748,0.0779
+Regional,Morning peak,43992.0,0.7985,0.0723
+Regional,Daytime,76229.0,0.804,0.0644
+Regional,Night,23943.0,0.8141,0.0465
+S-Bahn,Evening peak,1118158.0,0.8436,0.0612
+S-Bahn,Evening,1162397.0,0.8848,0.0335
+S-Bahn,Morning peak,1065415.0,0.9173,0.0356
+S-Bahn,Daytime,2175765.0,0.9258,0.0275
+S-Bahn,Night,566347.0,0.9485,0.0201

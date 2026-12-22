@@ -1,0 +1,4 @@
+train_category,planned_stops,cancelled_stops,cancellation_rate,fully_cancelled_rate,partly_cancelled_rate,share_of_all_cancelled_stops
+Long-distance,176545,12930.0,0.0732,0.0622,0.011,0.0375
+Regional,466187,31161.0,0.0668,0.0625,0.0044,0.0903
+S-Bahn,9000278,300927.0,0.0334,0.0315,0.0019,0.8722
