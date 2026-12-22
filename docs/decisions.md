@@ -91,5 +91,7 @@ Short records of important choices. Newest at the bottom.
 
 - `relation.fetchone()` no longer exists; the code uses `con.execute(...).fetchall()`.
 - Words such as `month` and `days` need `AS` when used as aliases, so every alias uses `AS`.
+- `count_if` returns `HUGEINT`, which Parquet stores as `DOUBLE`. Mart counts are cast to
+  `BIGINT`, and a test checks the exported types.
 - Settings reach SQL through `SET VARIABLE` and `getvariable()`, so the `.sql` files have no
   Python string formatting.

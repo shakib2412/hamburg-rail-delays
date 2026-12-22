@@ -5,11 +5,11 @@ WITH daily AS (
     SELECT
         service_date,
         count(*) AS planned_stops,
-        count_if(is_cancelled) AS cancelled_stops,
-        count_if(in_punctuality_base) AS punctuality_stops,
-        count_if(in_punctuality_base AND is_on_time) AS on_time_stops,
-        count_if(in_punctuality_base AND arrival_delay_min >= 15) AS delayed_15_stops,
-        coalesce(sum(arrival_delay_min) FILTER (WHERE in_punctuality_base), 0) AS sum_arrival_delay_min
+        count_if(is_cancelled)::BIGINT AS cancelled_stops,
+        count_if(in_punctuality_base)::BIGINT AS punctuality_stops,
+        count_if(in_punctuality_base AND is_on_time)::BIGINT AS on_time_stops,
+        count_if(in_punctuality_base AND arrival_delay_min >= 15)::BIGINT AS delayed_15_stops,
+        coalesce(sum(arrival_delay_min) FILTER (WHERE in_punctuality_base), 0)::BIGINT AS sum_arrival_delay_min
     FROM fact_train_stop
     WHERE in_cancellation_base
     GROUP BY service_date
