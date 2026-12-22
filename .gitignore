@@ -21,8 +21,18 @@ data/interim/
 *.duckdb
 *.duckdb.wal
 
-# Personal notes, kept out of Git on purpose
+# Private working notes: kept on the laptop, never pushed
 INTERVIEW_NOTES.md
+PROJECT_PROMPT.md
+TONIGHT.md
+CLAUDE.md
+.claude/
+.mcp.json
+docs/overnight_log.md
+docs/next_steps.md
+.playwright-mcp/
+*.bundle
+backups/
 
 # Editors and OS
 .vscode/
