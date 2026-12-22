@@ -57,7 +57,7 @@ erDiagram
         int n_eva "EVA numbers merged into this station"
     }
     dim_line {
-        varchar line_id PK "S1, RE7, or the train type (ICE) for long-distance"
+        varchar line_id PK "S1, RE7, FLX20, or the train type (ICE) for long-distance"
         varchar train_category
         varchar train_types
     }

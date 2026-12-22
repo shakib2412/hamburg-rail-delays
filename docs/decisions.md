@@ -129,3 +129,17 @@ Short records of important choices. Newest at the bottom.
   different seasons, so it says the difference is not proof of a trend.
 - Months are written one way everywhere in the dashboard ("Apr 2026"), and rates and delays
   have one decimal place.
+
+## 2026-12-22: Release review fixes
+
+- **CTE names are scoped in the SQL guard.** A CTE named like a system view inside a subquery
+  used to make the guard accept the real view elsewhere in the same query, for example
+  `duckdb_databases`, which shows the database file path. The guard now lets a CTE name stand
+  for a table only inside the query that defines it. Both cases are in the harmful-query tests.
+- **Filters survive a page switch.** Streamlit ties widget state to the page, so the sidebar
+  filters went back to "everything" when the user opened another page. Each filter now keeps a
+  copy of its value in session state and gets it back on the next page. A kept train type
+  that the chosen category does not offer is dropped instead of crashing the page.
+- **Empty rates show a dash.** A filter with planned stops but no arrival with a known delay
+  (train type R has one stop) showed "nan min"; it now shows "–", and the station comparison
+  falls back to a 0-100% axis.

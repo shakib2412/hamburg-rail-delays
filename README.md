@@ -91,7 +91,7 @@ flowchart LR
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 144 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 158 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
@@ -176,13 +176,13 @@ layers before results come back:
    extension access switched off and the settings locked.
 3. A limit of 1,000 rows, 256 MB of memory and 5 seconds.
 
-`tests/test_ask.py` tries 38 harmful queries (writes, several statements, `COPY`, `ATTACH`,
+`tests/test_ask.py` tries 40 harmful queries (writes, several statements, `COPY`, `ATTACH`,
 reading `.env`, `getenv`, system tables, a 1.5-billion-character string) and checks that each
-is blocked. A second set runs the same attacks directly on the database to show that layer 2
-holds even without layer 1.
+is blocked. Five of them (a write, a table creation, a file read, a settings change and an
+`ATTACH`) also run directly on the database, to show that layer 2 holds even without layer 1.
 
-The public demo never calls a model and runs no visitor input. It shows saved results from the
-evaluation.
+The public demo never calls a model and runs no visitor input. Once the evaluation has run, it
+will show saved results from it; until then it shows which queries the guard blocks.
 
 **The evaluation has not been run yet.** It is ready: 25 questions with hand-checked SQL in
 [eval/questions.json](eval/questions.json), compared by result, not by SQL text, plus ten

@@ -39,7 +39,10 @@ TABLE_NOTES = {
     "mart_line_performance": "one row per line and month",
     "mart_weekday_hour": "one row per ISO weekday (1 = Monday) and planned hour, whole period",
     "dim_station": "one row per station; n_eva > 1 means several EVA numbers were merged",
-    "dim_line": "one row per line; long-distance lines are named by train type (ICE, IC, ...)",
+    "dim_line": (
+        "one row per line; most long-distance lines are named by train type (ICE, IC, ...), "
+        "a few that have a line number keep it (FLX20)"
+    ),
     "dim_date": "one row per day with weekday, Hamburg public holidays and day_type",
     "dim_hour": "one row per hour of day with its time_band",
 }

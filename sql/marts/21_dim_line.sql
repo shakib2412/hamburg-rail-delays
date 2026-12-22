@@ -1,6 +1,7 @@
--- One row per line. Long-distance trains have no line number in the source, so their
--- "line" is the train type (for example ICE). Lines run by several operators or train
--- types (RE1 runs as RB and RE) take the category of the type with the most stops.
+-- One row per line. Most long-distance trains have no line number in the source, so their
+-- "line" is the train type (for example ICE); the few that have one (FLX20) keep it.
+-- Lines run by several operators or train types (RE1 runs as RB and RE) take the category
+-- of the type with the most stops.
 CREATE OR REPLACE TABLE dim_line AS
 SELECT
     line_id,
