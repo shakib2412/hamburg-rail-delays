@@ -42,7 +42,11 @@ start. Run it locally with the commands below.
 
 2. **Harburg and the main station rank lowest, and January was the weakest month.**
    Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) are at the bottom of the 57
-   stations. In January 2026 only 86.1% of arrivals were on time and 13.2% of planned stops
+   stations. They rank lowest mainly because of their train mix: 41% and 26% of their arrivals
+   are regional or long-distance trains, against 5% across all stations. Within the same
+   category both are close to the city average (S-Bahn 89.2% and 90.8% against 91.5%,
+   long-distance 58.2% and 54.0% against 54.2%). Only their regional trains are clearly weaker:
+   73.0% and 73.2% against 79.9%. In January 2026 only 86.1% of arrivals were on time and 13.2% of planned stops
    were cancelled, against 3.6% over the whole year. Cancelled stops are not part of the
    on-time rate; they have their own rate.
 3. **Weekday evenings are the worst time.** The slot with the lowest punctuality is Wednesday
@@ -99,7 +103,8 @@ flowchart LR
   logs rows read and kept, retries, and falls back to download-filter-delete.
 - **Data quality:** 13 checks with error or warning severity. Errors stop the pipeline. Each
   check has a good and a bad hand-made test case.
-- **Dashboard:** four pages with filters for date, station and train type. White, greys and
+- **Dashboard:** five pages (Overview, Stations and lines, Time patterns, Data quality and
+  Ask your data) with filters for date, station and train type. White, greys and
   one accent colour; the month, station or hour a chart points out is computed from the
   filtered data.
   Rates are always shown with stop counts. Works on a phone.
@@ -107,7 +112,7 @@ flowchart LR
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 159 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 162 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
