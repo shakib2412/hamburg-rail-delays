@@ -52,7 +52,7 @@ def run_export(settings: Settings) -> None:
             "fact_rows": con.execute("SELECT count(*) FROM fact_train_stop").fetchone()[0],
             "source_rows_hamburg": con.execute("SELECT count(*) FROM stg_train_stop").fetchone()[0],
         }
-    (out / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (out / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8", newline="\n")
 
     total_mb = sum(p.stat().st_size for p in out.iterdir() if p.is_file()) / 1e6
     log.info("exported to %s: %.1f MB in total", out.relative_to(REPO_ROOT), total_mb)

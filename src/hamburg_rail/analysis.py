@@ -64,4 +64,4 @@ def run_analysis(settings: Settings) -> None:
             sections.append(f"\n## {query_title(sql)}\n\n`sql/analysis/{path.name}`\n")
             sections.append(to_markdown(df) + "\n")
             log.info("%s: %d rows", path.name, len(df))
-    RESULTS_MD.write_text("\n".join(sections), encoding="utf-8")
+    RESULTS_MD.write_text("\n".join(sections), encoding="utf-8", newline="\n")

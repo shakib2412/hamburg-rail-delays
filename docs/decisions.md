@@ -22,3 +22,74 @@ Short records of important choices. Newest at the bottom.
   month for 2025-12 to 2026-11, about 4.3 GB in total.
 - Plan: read remotely with DuckDB, selecting only needed columns. If that is slow, download
   one month at a time, filter it, then delete the raw file.
+
+## 2026-12-22: Remote reading works, no download needed
+
+- DuckDB reads only the needed columns and row groups over HTTPS. All 12 months took about two
+  minutes in total (178,831,920 rows read, 9,776,092 kept).
+- Hugging Face sometimes times out. Ingest retries three times, then downloads the month to
+  `data/raw/`, filters it and deletes the big file. In the real run every month worked remotely.
+
+## 2026-12-22: Station review
+
+- Started from every station whose `station_name` or `xml_station_name` contains "Hamburg"
+  (61 EVA numbers, the same in all 12 months). `station_name` often lacks the word
+  ("Barmbek"), `xml_station_name` has it ("Hamburg-Barmbek").
+- Searched nearby names without "Hamburg" as well. Two traps were found and excluded:
+  `Harburg (Schwab)` is Harburg in Bavaria and `Großburgwedel` is near Hannover.
+- Excluded `Hamburg-Wandsbek` (EVA 08002560): 9 rows in 12 months and once named
+  "Betriebsstelle nicht bekannt", so it is an operational point, not a passenger stop.
+- Hamburg Hbf, Altona and Harburg have separate EVA numbers for mainline and S-Bahn platforms.
+  Both map to one station. No train ride appeared under both numbers of a station (checked for
+  Hbf in July 2026), so merging does not count a stop twice.
+- AKN stations inside Hamburg (for example Schnelsen) are not in the source data at all.
+- Result: 57 stations from 60 EVA numbers in `config/stations.csv`, plus 13 reviewed exclusions
+  (Hamburg-Wandsbek, the two traps above and 10 stations just outside the city limits).
+
+## 2026-12-22: Arrival delay instead of the source delay column
+
+- `delay_in_min` is the departure delay when there is a departure. Deutsche Bahn measures
+  punctuality on arrival, so the fact table computes the arrival delay from the planned and
+  actual arrival times. Details in `docs/metrics.md`.
+
+## 2026-12-22: Cancelled means arrival or departure cancelled
+
+- A stop counts as cancelled if either event is cancelled. This is what the dataset author
+  suggests for rebuilding the old `is_canceled` column, and it is the passenger view. The
+  stricter `is_fully_cancelled` is kept as a second column.
+
+## 2026-12-22: Time zone and daylight saving
+
+- Timestamps are German local time without a zone (the dataset README says so). They stay in
+  local time, because the questions are about local hours ("trains at 18:00").
+- Day and hour come from the planned time. On 2026-03-29 the hour 02:00 does not exist; on
+  2026-10-25 the hour 02:00 happens twice and both are counted in one local hour bucket.
+- The missing-hour check builds the list of expected hours from a `TIMESTAMPTZ` series in
+  `Europe/Berlin`, so the skipped spring hour is never reported as missing. A test checks this.
+- A delay across the autumn change could be off by 60 minutes, because naive local times are
+  subtracted. This affects only trains between 02:00 and 03:00 on one night.
+
+## 2026-12-22: Detecting missing hours
+
+- Missing source hours show up as missing rows, not as rows without delays (every row has
+  real-time times). The check compares each hour with the median of the same weekday and hour
+  and flags it below 20%. Hours whose median is under 30 stops (deep night) are not judged.
+- Result per month is close to the dataset README (for example February 7 = 7, March 10 = 10,
+  August 5 = 5). It finds fewer in July (78 vs 102) and November (14 vs 23), because most of
+  those gaps are night hours that the check does not judge.
+
+## 2026-12-22: Train types and lines
+
+- Train types are matched case-insensitively (`ice` and `ICE` both occur) against
+  `config/train_types.csv`. Unknown types fail the `unknown_train_types` warning.
+- Freight (`GV`) and light engine runs (`LPFT`) are not passenger trains and are excluded from
+  the metrics like buses.
+- Line ids are upper-cased; a bare number gets the train type as prefix (`3` on an S train is
+  `S3`). Without this, `S3` showed up as two lines.
+
+## 2026-12-22: DuckDB 2.0 details
+
+- `relation.fetchone()` no longer exists; the code uses `con.execute(...).fetchall()`.
+- Words such as `month` and `days` need `AS` when used as aliases, so every alias uses `AS`.
+- Settings reach SQL through `SET VARIABLE` and `getvariable()`, so the `.sql` files have no
+  Python string formatting.
