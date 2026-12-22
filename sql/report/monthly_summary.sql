@@ -3,11 +3,11 @@
 WITH monthly AS (
     SELECT
         year_month,
-        sum(planned_stops) AS planned_stops,
-        sum(cancelled_stops) AS cancelled_stops,
-        sum(punctuality_stops) AS punctuality_stops,
-        sum(on_time_stops) AS on_time_stops,
-        sum(sum_arrival_delay_min) AS sum_arrival_delay_min
+        sum(planned_stops)::BIGINT AS planned_stops,
+        sum(cancelled_stops)::BIGINT AS cancelled_stops,
+        sum(punctuality_stops)::BIGINT AS punctuality_stops,
+        sum(on_time_stops)::BIGINT AS on_time_stops,
+        sum(sum_arrival_delay_min)::BIGINT AS sum_arrival_delay_min
     FROM mart_daily_performance
     GROUP BY year_month
 ),
@@ -41,7 +41,7 @@ SELECT
     round(ws.punctuality_rate, 4) AS worst_station_punctuality_rate,
     wl.line_id AS worst_line,
     round(wl.punctuality_rate, 4) AS worst_line_punctuality_rate,
-    coalesce(mi.detected_missing_hours, 0) AS detected_missing_hours,
+    coalesce(mi.detected_missing_hours, 0)::INTEGER AS detected_missing_hours,
     sm.missing_hours AS source_reported_missing_hours
 FROM monthly AS m
 LEFT JOIN worst_station AS ws USING (year_month)
