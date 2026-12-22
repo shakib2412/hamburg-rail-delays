@@ -16,10 +16,10 @@ The dashboard answers that from 9.7 million train stops between December 2025 an
 Every page has filters for date range, station and train type, and every rate is shown with
 the number of stops behind it.
 
-**Live demo:** [link will be added after deployment] (not deployed yet). The demo runs on
-Streamlit Community Cloud, which puts an app to sleep after 12 hours without visitors. If you
-see a sleeping page, click "Yes, get this app back up!" and wait for it to start. Run it
-locally with the commands below.
+**Live demo:** [hamburg-rail-delays.streamlit.app](https://hamburg-rail-delays.streamlit.app).
+It runs on Streamlit Community Cloud, which puts an app to sleep after 12 hours without
+visitors. If you see a sleeping page, click "Yes, get this app back up!" and wait for it to
+start. Run it locally with the commands below.
 
 **Report:** a four-page summary of the problem, method, findings and limits is in
 [docs/report/report.pdf](docs/report/report.pdf).

@@ -4,7 +4,7 @@ Checked against the Community Cloud docs on 22 Dec 2026
 ([app dependencies](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies),
 [deploy](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy),
 [manage your app](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app)).
-Not deployed yet.
+Deployed on 22 Dec 2026 at <https://hamburg-rail-delays.streamlit.app>, public, without login.
 
 ## Settings
 
@@ -12,7 +12,8 @@ Not deployed yet.
 |---|---|
 | Repository | `shakib2412/hamburg-rail-delays`, branch `main` |
 | Main file path | `dashboard/app.py` |
-| Python version | 3.12 (the Cloud default; `.python-version` pins the same) |
+| App URL | `hamburg-rail-delays.streamlit.app` |
+| Python version | 3.12, chosen under Advanced settings (the default offered was 3.14); `.python-version` pins the same |
 | Secrets | none. The public app must not get `LLM_BASE_URL`, `LLM_MODEL` or `LLM_API_KEY`. |
 
 ## Dependencies
