@@ -1,11 +1,23 @@
 # Hamburg Rail Delays
 
 How punctual are trains at Hamburg's 57 stations, and when, where and on which lines do delays
-and cancellations happen? This project answers that from 9.7 million train stops between
-December 2025 and November 2026, with a DuckDB pipeline, data quality checks and a Streamlit
-dashboard.
+and cancellations happen? Deutsche Bahn publishes one punctuality figure for all of Germany.
+Someone who runs operations in Hamburg needs the local picture instead: which stations, which
+lines, which hours, and how far the numbers can be trusted.
 
-**Live demo:** not deployed yet. Run it locally with the commands below.
+The dashboard answers that from 9.7 million train stops between December 2025 and November
+2026. It shows:
+
+- the share of arrivals on time and of stops cancelled, month by month,
+- a ranking of stations and lines, and a side-by-side view of up to four stations,
+- a weekday-by-hour heatmap of late arrivals and cancellations,
+- the results of 13 data quality checks, including the hours missing from the source.
+
+Every page has filters for date range, station and train type, and every rate is shown with
+the number of stops behind it.
+
+**Live demo:** [link will be added after deployment] (not deployed yet). Run it locally with
+the commands below.
 
 ![Dashboard overview page](docs/screenshots/overview.png)
 
@@ -20,11 +32,30 @@ dashboard.
    than the S-Bahn: ICE arrivals were on time 55.7% of the time, S-Bahn line S3 88.4% and S2
    96.1%.
 3. **Weekday evenings are the worst time.** The slot with the lowest punctuality is Wednesday
-   18:00 (78.9% on time, 78,060 arrivals). All ten of the worst weekday-hour slots are between
-   17:00 and 19:00, Monday to Friday.
+   18:00 (78.8% on time, 61,550 of 78,060 arrivals). All ten of the worst weekday-hour slots
+   are between 17:00 and 19:00, Monday to Friday (counting slots with at least 100 arrivals,
+   as the heatmap does).
 
 The data says when and where trains were late, never why. This project makes no claim about
 causes.
+
+## What I decided and why
+
+1. **Arrival delay is computed from the timestamps, not taken from the source column.** The
+   column `delay_in_min` turned out to be the departure delay, while Deutsche Bahn measures
+   punctuality at arrival. Computing it from planned and actual arrival times matches that
+   definition. The cost: a train's first stop has no arrival, so it does not count in the
+   punctuality rate.
+2. **Every Hamburg stop counts, not every train run.** The question is about stations, so one
+   train is counted once at each Hamburg station where it stops. This makes the station and
+   hour views possible, but S-Bahn lines with many stops weigh more in the totals, and the
+   result cannot be compared one to one with Deutsche Bahn's official figure.
+3. **The dashboard reads 4.5 MB of aggregates, not the 2.4 GB warehouse.** Stops are summed per
+   station, hour and day (and per line and station) before export. That keeps the app fast and
+   free to host, and keeps raw data out of Git. The price is that the dashboard cannot show
+   single trains; for that you rebuild the warehouse locally.
+
+The other decisions, with dates, are in [docs/decisions.md](docs/decisions.md).
 
 ## Architecture
 
@@ -52,13 +83,15 @@ flowchart LR
   logs rows read and kept, retries, and falls back to download-filter-delete.
 - **Data quality:** 13 checks with error or warning severity. Errors stop the pipeline. Each
   check has a good and a bad hand-made test case.
-- **Dashboard:** four pages with filters for date, station and train type, colour-blind-safe
-  colours, rates always shown with stop counts.
+- **Dashboard:** four pages with filters for date, station and train type. White, greys and
+  one accent colour; the month, station or hour a chart points out is computed from the
+  filtered data.
+  Rates are always shown with stop counts. Works on a phone.
 - **Automation:** a Google Apps Script that emails a monthly comparison and never sends the
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 140 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 144 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
