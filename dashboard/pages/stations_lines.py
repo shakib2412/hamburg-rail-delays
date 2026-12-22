@@ -1,5 +1,6 @@
 """Stations and lines: ranking, comparison and filters."""
 
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -169,6 +170,8 @@ else:
             # Small multiples: one chart per station, all with the same y-axis. The station
             # is the accent line; the other picked stations stay as thin grey context.
             low, high = monthly["punctuality_rate"].min(), monthly["punctuality_rate"].max()
+            if pd.isna(low):  # no arrivals with a known delay, only cancellations
+                low, high = 0.0, 1.0
             pad = max((high - low) * 0.1, 0.01)
             yrange = [max(0, low - pad), min(1, high + pad)]
             monthly["x"] = monthly["year_month"].map(month_mid)

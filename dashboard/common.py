@@ -59,6 +59,25 @@ def metadata() -> dict:
     return json.loads((AGG_DIR / "metadata.json").read_text(encoding="utf-8"))
 
 
+def _remember(key: str) -> None:
+    """Copy a filter's value to a key Streamlit does not clear when the page changes."""
+    st.session_state[f"_kept_{key}"] = st.session_state[key]
+
+
+def _restore(key: str, default: object = None) -> dict:
+    """Give a filter widget its value from another page, and keep it when it changes.
+
+    Streamlit ties widget state to the page, so without this the filters reset on every page
+    switch.
+    """
+    kept = f"_kept_{key}"
+    if kept in st.session_state:
+        st.session_state[key] = st.session_state[kept]
+    elif key not in st.session_state and default is not None:
+        st.session_state[key] = default
+    return {"key": key, "on_change": _remember, "args": (key,)}
+
+
 def sidebar_filters() -> Filters:
     """Date range, station and train type filters, shared by all pages."""
     agg = load("agg_station_hour_daily")
@@ -67,7 +86,7 @@ def sidebar_filters() -> Filters:
 
     st.sidebar.header("Filters")
     picked = st.sidebar.date_input(
-        "Date range", value=(first, last), min_value=first, max_value=last, key="dates"
+        "Date range", min_value=first, max_value=last, **_restore("dates", (first, last))
     )
     start, end = (
         (picked if len(picked) == 2 else (picked[0], picked[0])) if picked else (first, last)
@@ -78,19 +97,25 @@ def sidebar_filters() -> Filters:
         "Stations",
         options=list(names),
         format_func=names.get,
-        key="stations",
         placeholder="All stations",
+        **_restore("stations"),
     )
 
     categories = st.sidebar.multiselect(
-        "Train category", options=CATEGORY_ORDER, key="categories", placeholder="All categories"
+        "Train category",
+        options=CATEGORY_ORDER,
+        placeholder="All categories",
+        **_restore("categories"),
     )
     types_in_scope = agg if not categories else agg[agg["train_category"].isin(categories)]
     type_options = sorted(types_in_scope["train_type"].unique())
+    restore_types = _restore("types")
+    # A kept train type that the new category no longer offers would make Streamlit fail.
+    st.session_state["types"] = [t for t in st.session_state.get("types", []) if t in type_options]
     types = st.sidebar.multiselect(
         "Train type",
         options=type_options,
-        key="types",
+        **restore_types,
         placeholder="All types in category",
         help="For example S, RE, ICE. Buses and freight are never counted.",
     )

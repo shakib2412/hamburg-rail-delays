@@ -104,9 +104,12 @@ with st.expander(f"All {len(missing)} Hamburg hours with too few stops"):
         },
     )
 
+early = int(results.set_index("check_id").loc["negative_delays", "failing_rows"])
+arrivals = int(load("agg_station_hour_daily")["punctuality_stops"].sum())
+stations = load("dim_station")
 st.subheader("Limitations")
 st.markdown(
-    """
+    f"""
 - **No reasons.** The data says that a train was late or cancelled, never why.
 - **Hamburg stations only.** A train counts once per Hamburg station it stops at, so S-Bahn
   lines with many stops dominate the totals.
@@ -114,11 +117,12 @@ st.markdown(
   are counted.
 - **Arrival delay** is computed from planned and actual arrival times. Some source rows have
   impossible values (for example an S-Bahn group on 2026-02-05 arriving about ten hours
-  "early"); they are 0.04% of counted arrivals.
+  "early"); they are {early / arrivals:.2%} of counted arrivals.
 - **Daylight saving.** Times are German local time. On 2026-10-25 the hour 02:00 happened
   twice and both are counted in one hour.
-- **Station list.** Only stations inside Hamburg's city limits; 57 stations from 60 station
-  numbers, reviewed by hand. AKN stops such as Schnelsen are not in the source data.
+- **Station list.** Only stations inside Hamburg's city limits; {len(stations)} stations from
+  {int(stations["n_eva"].sum())} station numbers, reviewed by hand. AKN stops such as
+  Schnelsen are not in the source data.
 """
 )
 footer()

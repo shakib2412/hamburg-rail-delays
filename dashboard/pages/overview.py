@@ -42,7 +42,9 @@ with st.container(key="kpis"):
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Arrivals on time", pct(t["punctuality_rate"]), help=ON_TIME_HELP, border=True)
     c2.metric("Stops cancelled", pct(t["cancellation_rate"]), help=CANCEL_HELP, border=True)
-    c3.metric("Avg delay", f"{t['avg_arrival_delay_min']:.1f} min", help=DELAY_HELP, border=True)
+    delay = t["avg_arrival_delay_min"]
+    delay_text = "–" if pd.isna(delay) else f"{delay:.1f} min"
+    c3.metric("Avg delay", delay_text, help=DELAY_HELP, border=True)
     c4.metric(
         "Planned stops",
         f"{int(t['planned_stops']):,}",

@@ -126,3 +126,33 @@ def test_bands_use_the_published_missing_hours() -> None:
 def test_kpis_say_cancelled_stops_are_not_in_the_on_time_rate() -> None:
     at = run("overview")
     assert any("Cancelled stops are not part of the on-time rate" in c.value for c in at.caption)
+
+
+def test_filters_kept_from_another_page_are_applied() -> None:
+    """Streamlit clears widget state on a page switch; the kept copy must win."""
+    everything = run("overview").metric[0].value
+    harburg = run("overview", _kept_stations=["harburg"]).metric[0].value
+    assert harburg != everything
+
+
+def test_kept_train_type_outside_the_category_does_not_crash() -> None:
+    at = run("overview", _kept_categories=["S-Bahn"], _kept_types=["ICE"])
+    assert not at.exception, at.exception
+    assert at.session_state["types"] == []
+
+
+def test_filter_with_only_cancelled_stops_shows_no_nan() -> None:
+    """Train type R has one planned stop and no arrival with a known delay."""
+    at = run("overview", _kept_categories=["Regional"], _kept_types=["R"])
+    assert not at.exception, at.exception
+    assert all("nan" not in m.value for m in at.metric)
+
+
+def test_compare_with_only_cancelled_stops_runs() -> None:
+    at = run(
+        "stations_lines",
+        _kept_categories=["Regional"],
+        _kept_types=["R"],
+        view="Compare stations",
+    )
+    assert not at.exception, at.exception
