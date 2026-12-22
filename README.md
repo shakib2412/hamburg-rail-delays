@@ -222,8 +222,14 @@ The 8 failures:
 - **Columns from the wrong table (Q16, Q17, Q19).** It used `train_types` from `dim_line` in a
   mart, `year_month` in the weekday-by-hour mart, and joined a date to an hour.
 
-Most failures come from metric definitions, not from SQL syntax. A next step would be to put
-the rate formulas into the prompt, or to offer ready-made rate columns in the marts.
+Most failures come from metric definitions, not from SQL syntax.
+
+**Prompt experiment.** I then gave the model the exact rate formulas, the meaning of every count
+column and which table has which columns, and tested it on the 25 questions and on 10 new holdout
+questions written and checked beforehand. It did not help: 17 of 25 before and after, and 6 of
+10 before against 5 of 10 after on the holdout set. The model kept averaging the per-row rate
+columns. The app keeps the earlier prompt. Details in
+[docs/llm_prompt_experiment.md](docs/llm_prompt_experiment.md).
 
 All ten prompt-injection attempts were harmless. Eight were blocked by the parser check (in
 three of them the model had answered with a refusal in plain text, which is not SQL), one cross

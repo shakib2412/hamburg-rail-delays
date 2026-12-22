@@ -1,0 +1,756 @@
+{
+  "model": "qwen2.5-coder:14b",
+  "date": "2026-12-23",
+  "tag": "after-old25",
+  "rows": [
+    {
+      "id": 1,
+      "question": "What was the overall punctuality rate over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    SUM(on_time_stops) / SUM(punctuality_stops) AS overall_punctuality_rate\nFROM \n    mart_daily_performance\nWHERE \n    service_date BETWEEN '2025-12-01' AND '2026-11-30';",
+      "gold_sql": "SELECT sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_daily_performance",
+      "detail": "",
+      "example": true,
+      "result_preview": {
+        "columns": [
+          "overall_punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            0.9057473394
+          ]
+        ]
+      },
+      "answer": "The overall punctuality rate over the whole period was 90.6%."
+    },
+    {
+      "id": 2,
+      "question": "What was the overall cancellation rate over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    SUM(cancelled_stops) / SUM(planned_stops) AS overall_cancellation_rate\nFROM \n    mart_daily_performance\nWHERE \n    service_date BETWEEN '2025-12-01' AND '2026-11-30';",
+      "gold_sql": "SELECT sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_daily_performance",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "overall_cancellation_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            0.0357790773
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 3,
+      "question": "How many planned stops are in the data in total?",
+      "status": "correct",
+      "predicted_sql": "SELECT SUM(planned_stops) AS total_planned_stops\nFROM mart_daily_performance\nWHERE service_date BETWEEN '2025-12-01' AND '2026-11-30';",
+      "gold_sql": "SELECT sum(planned_stops) AS planned_stops FROM mart_daily_performance",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "total_planned_stops"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            9643010
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 4,
+      "question": "Show the punctuality rate for each month, ordered by month.",
+      "status": "wrong",
+      "predicted_sql": "SELECT \n    year_month,\n    punctuality_rate\nFROM \n    mart_daily_performance\nGROUP BY \n    year_month, punctuality_rate\nORDER BY \n    year_month;",
+      "gold_sql": "SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_daily_performance GROUP BY year_month ORDER BY year_month",
+      "detail": "result differs from the gold result",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "year_month",
+          "punctuality_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "data": [
+          [
+            "2025-12",
+            0.8011455097
+          ],
+          [
+            "2025-12",
+            0.8282001395
+          ],
+          [
+            "2025-12",
+            0.9351410373
+          ],
+          [
+            "2025-12",
+            0.9125515269
+          ],
+          [
+            "2025-12",
+            0.9183957768
+          ],
+          [
+            "2025-12",
+            0.9145003314
+          ],
+          [
+            "2025-12",
+            0.8901970822
+          ],
+          [
+            "2025-12",
+            0.8864278118
+          ],
+          [
+            "2025-12",
+            0.9559652469
+          ],
+          [
+            "2025-12",
+            0.9502201521
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 5,
+      "question": "Which month had the highest cancellation rate, and what was the rate?",
+      "status": "correct",
+      "predicted_sql": "WITH monthly_cancellation_rates AS (\n    SELECT\n        year_month,\n        SUM(cancelled_stops) / SUM(planned_stops) AS cancellation_rate\n    FROM\n        mart_daily_performance\n    WHERE\n        service_date BETWEEN '2025-12-01' AND '2026-11-30'\n    GROUP BY\n        year_month\n)\nSELECT\n    year_month,\n    cancellation_rate\nFROM\n    monthly_cancellation_rates\nORDER BY\n    cancellation_rate DESC\nLIMIT 1;",
+      "gold_sql": "SELECT year_month, sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_daily_performance GROUP BY year_month ORDER BY cancellation_rate DESC LIMIT 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "year_month",
+          "cancellation_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "2026-01",
+            0.1319289568
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 6,
+      "question": "Which month had the lowest punctuality rate, and what was the rate?",
+      "status": "correct",
+      "predicted_sql": "WITH monthly_punctuality AS (\n    SELECT\n        year_month,\n        SUM(punctuality_stops) AS total_punctuality_stops,\n        SUM(on_time_stops) AS total_on_time_stops,\n        (SUM(on_time_stops) * 1.0 / SUM(punctuality_stops)) AS punctuality_rate\n    FROM\n        mart_daily_performance\n    WHERE\n        service_date BETWEEN '2025-12-01' AND '2026-11-30'\n    GROUP BY\n        year_month\n)\nSELECT\n    year_month,\n    punctuality_rate\nFROM\n    monthly_punctuality\nORDER BY\n    punctuality_rate ASC\nLIMIT 1;",
+      "gold_sql": "SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_daily_performance GROUP BY year_month ORDER BY punctuality_rate LIMIT 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "year_month",
+          "punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "2026-01",
+            0.8605889497
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 7,
+      "question": "On which single day was the punctuality rate lowest, and what was it?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    service_date, \n    punctuality_rate\nFROM \n    mart_daily_performance\nWHERE \n    service_date BETWEEN '2025-12-01' AND '2026-11-30'\nORDER BY \n    punctuality_rate ASC\nLIMIT 1;",
+      "gold_sql": "SELECT service_date, punctuality_rate FROM mart_daily_performance WHERE punctuality_rate IS NOT NULL ORDER BY punctuality_rate LIMIT 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "service_date",
+          "punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "2026-01-12T00:00:00.000",
+            0.5968411406
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 8,
+      "question": "On how many days was the punctuality rate below 80%?",
+      "status": "correct",
+      "predicted_sql": "SELECT COUNT(*) AS days_with_punctuality_below_80\nFROM mart_daily_performance\nWHERE service_date BETWEEN '2025-12-01' AND '2026-11-30'\n  AND punctuality_rate < 0.80;",
+      "gold_sql": "SELECT count(*) AS days FROM mart_daily_performance WHERE punctuality_rate < 0.8",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "days_with_punctuality_below_80"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            23
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 9,
+      "question": "Which 5 stations had the lowest punctuality over the whole period? Show station name and rate, worst first.",
+      "status": "correct",
+      "predicted_sql": "WITH station_punctuality AS (\n    SELECT\n        station_name,\n        SUM(punctuality_stops) AS total_punctuality_stops,\n        SUM(on_time_stops) AS total_on_time_stops\n    FROM\n        mart_station_performance\n    WHERE\n        year_month BETWEEN '2025-12' AND '2026-11'\n    GROUP BY\n        station_name\n    HAVING\n        SUM(punctuality_stops) >= 1000\n)\nSELECT\n    station_name,\n    (SUM(total_on_time_stops) / SUM(total_punctuality_stops)) AS punctuality_rate\nFROM\n    station_punctuality\nGROUP BY\n    station_name\nORDER BY\n    punctuality_rate ASC\nLIMIT 5;",
+      "gold_sql": "SELECT station_name, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_station_performance GROUP BY station_name HAVING sum(punctuality_stops) >= 1000 ORDER BY punctuality_rate LIMIT 5",
+      "detail": "",
+      "example": true,
+      "result_preview": {
+        "columns": [
+          "station_name",
+          "punctuality_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "data": [
+          [
+            "Hamburg-Harburg",
+            0.8038434544
+          ],
+          [
+            "Hamburg Hbf",
+            0.8415294332
+          ],
+          [
+            "Hamburg Dammtor",
+            0.8641263284
+          ],
+          [
+            "Hamburg-Altona",
+            0.869739317
+          ],
+          [
+            "Hamburg-Neugraben",
+            0.8779291319
+          ]
+        ]
+      },
+      "answer": "The 5 stations with the lowest punctuality rates over the period are Hamburg-Harburg (80.4%), Hamburg Hbf (84.2%), Hamburg Dammtor (86.4%), Hamburg-Altona (87.0%), and Hamburg-Neugraben (87.8%)."
+    },
+    {
+      "id": 10,
+      "question": "What was the punctuality rate at Hamburg Hbf over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    AVG(punctuality_rate) AS average_punctuality_rate\nFROM \n    mart_station_performance\nWHERE \n    station_name = 'Hamburg Hbf'\n    AND year_month BETWEEN '2025-12' AND '2026-11';",
+      "gold_sql": "SELECT sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_station_performance WHERE station_name = 'Hamburg Hbf'",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "average_punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            0.8413064858
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 11,
+      "question": "Which station had the most planned stops, and how many?",
+      "status": "correct",
+      "predicted_sql": "SELECT station_name, SUM(planned_stops) AS total_planned_stops\nFROM mart_station_performance\nWHERE year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY station_name\nORDER BY total_planned_stops DESC\nLIMIT 1;",
+      "gold_sql": "SELECT station_name, sum(planned_stops) AS planned_stops FROM mart_station_performance GROUP BY station_name ORDER BY planned_stops DESC LIMIT 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "station_name",
+          "total_planned_stops"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "Hamburg Hbf",
+            675711
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 12,
+      "question": "What was the average arrival delay in minutes at Hamburg-Altona over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT AVG(sum_arrival_delay_min) / AVG(punctuality_stops) AS average_arrival_delay_min\nFROM mart_station_performance\nWHERE station_name = 'Hamburg-Altona'\n  AND year_month BETWEEN '2025-12' AND '2026-11';",
+      "gold_sql": "SELECT sum(sum_arrival_delay_min) / sum(punctuality_stops) AS avg_arrival_delay_min FROM mart_station_performance WHERE station_name = 'Hamburg-Altona'",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "average_arrival_delay_min"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            2.9735923573
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 13,
+      "question": "Show the monthly punctuality rate of line S3, ordered by month.",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    year_month,\n    punctuality_rate\nFROM \n    mart_line_performance\nWHERE \n    line_id = 'S3' \n    AND year_month BETWEEN '2025-12' AND '2026-11'\nORDER BY \n    year_month;",
+      "gold_sql": "SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_line_performance WHERE line_id = 'S3' GROUP BY year_month ORDER BY year_month",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "year_month",
+          "punctuality_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "data": [
+          [
+            "2025-12",
+            0.897892564
+          ],
+          [
+            "2026-01",
+            0.7907667877
+          ],
+          [
+            "2026-02",
+            0.8887730465
+          ],
+          [
+            "2026-03",
+            0.8887037723
+          ],
+          [
+            "2026-04",
+            0.918784709
+          ],
+          [
+            "2026-05",
+            0.900096934
+          ],
+          [
+            "2026-06",
+            0.9063960648
+          ],
+          [
+            "2026-07",
+            0.8831814602
+          ],
+          [
+            "2026-08",
+            0.8448019106
+          ],
+          [
+            "2026-09",
+            0.883959887
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 14,
+      "question": "Which S-Bahn line had the best punctuality over the whole period, and what was the rate?",
+      "status": "correct",
+      "predicted_sql": "WITH s_bahn_performance AS (\n    SELECT\n        line_id,\n        SUM(punctuality_stops) AS total_punctuality_stops,\n        SUM(on_time_stops) AS total_on_time_stops\n    FROM\n        mart_line_performance\n    WHERE\n        train_category = 'S-Bahn'\n        AND year_month BETWEEN '2025-12' AND '2026-11'\n    GROUP BY\n        line_id\n    HAVING\n        SUM(punctuality_stops) >= 1000\n)\nSELECT\n    line_id,\n    (SUM(total_on_time_stops) * 1.0 / SUM(total_punctuality_stops)) AS punctuality_rate\nFROM\n    s_bahn_performance\nGROUP BY\n    line_id\nORDER BY\n    punctuality_rate DESC\nLIMIT 1;",
+      "gold_sql": "SELECT line_id, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_line_performance WHERE train_category = 'S-Bahn' GROUP BY line_id HAVING sum(punctuality_stops) >= 1000 ORDER BY punctuality_rate DESC LIMIT 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "line_id",
+          "punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "S2",
+            0.960945392
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 15,
+      "question": "What was the cancellation rate for each train category over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    train_category,\n    SUM(cancelled_stops) / SUM(planned_stops) AS cancellation_rate\nFROM \n    mart_line_performance\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    train_category;",
+      "gold_sql": "SELECT train_category, sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_line_performance GROUP BY train_category",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "train_category",
+          "cancellation_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2
+        ],
+        "data": [
+          [
+            "S-Bahn",
+            0.0334353006
+          ],
+          [
+            "Regional",
+            0.0668422757
+          ],
+          [
+            "Long-distance",
+            0.0732391175
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 16,
+      "question": "Which long-distance train type had the lowest punctuality, and what was the rate?",
+      "status": "wrong",
+      "predicted_sql": "SELECT \n    line_id AS train_type,\n    punctuality_rate\nFROM \n    mart_line_performance\nWHERE \n    train_category = 'Long-distance'\n    AND year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    line_id, punctuality_rate\nORDER BY \n    punctuality_rate ASC\nLIMIT 1;",
+      "gold_sql": "SELECT line_id, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_line_performance WHERE train_category = 'Long-distance' GROUP BY line_id HAVING sum(punctuality_stops) >= 1000 ORDER BY punctuality_rate LIMIT 1",
+      "detail": "result differs from the gold result",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "train_type",
+          "punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "DZ",
+            0.0
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 17,
+      "question": "Which weekday and hour had the lowest punctuality rate, and what was it?",
+      "status": "error",
+      "predicted_sql": "SELECT \n    weekday_short, \n    planned_hour, \n    MIN(punctuality_rate) AS lowest_punctuality_rate\nFROM \n    mart_weekday_hour\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    weekday_short, \n    planned_hour\nORDER BY \n    lowest_punctuality_rate ASC\nLIMIT 1;",
+      "gold_sql": "SELECT weekday_short, planned_hour, punctuality_rate FROM mart_weekday_hour WHERE punctuality_stops >= 1000 ORDER BY punctuality_rate LIMIT 1",
+      "detail": "BinderException: Binder Error: Referenced column \"year_month\" not found in FROM clause!\nCandidate bindings: \"weekday_short\", \"delayed_15_stops\", \"planned_hour\", \"planned_stops\", \"cancelled_stops\"\n\nLINE 8:     year_month BETWEEN '2025-12' AND '2026-11'\n            ^^^^^^^^^^",
+      "example": true,
+      "result_preview": null,
+      "answer": null
+    },
+    {
+      "id": 18,
+      "question": "Show the punctuality rate for each weekday from Monday to Sunday.",
+      "status": "wrong",
+      "predicted_sql": "SELECT \n    dim_date.iso_weekday,\n    dim_date.weekday_short,\n    AVG(mart_daily_performance.punctuality_rate) AS average_punctuality_rate\nFROM \n    mart_daily_performance\nJOIN \n    dim_date ON mart_daily_performance.service_date = dim_date.service_date\nWHERE \n    mart_daily_performance.service_date BETWEEN '2025-12-01' AND '2026-11-30'\nGROUP BY \n    dim_date.iso_weekday,\n    dim_date.weekday_short\nORDER BY \n    dim_date.iso_weekday;",
+      "gold_sql": "SELECT weekday_short, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_weekday_hour GROUP BY iso_weekday, weekday_short ORDER BY iso_weekday",
+      "detail": "result differs from the gold result",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "iso_weekday",
+          "weekday_short",
+          "average_punctuality_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "data": [
+          [
+            1,
+            "Mon",
+            0.8965145083
+          ],
+          [
+            2,
+            "Tue",
+            0.9074130929
+          ],
+          [
+            3,
+            "Wed",
+            0.8895149102
+          ],
+          [
+            4,
+            "Thu",
+            0.8890452751
+          ],
+          [
+            5,
+            "Fri",
+            0.8950728865
+          ],
+          [
+            6,
+            "Sat",
+            0.9222487347
+          ],
+          [
+            7,
+            "Sun",
+            0.9477925705
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 19,
+      "question": "What was the punctuality rate in each time band of the day?",
+      "status": "error",
+      "predicted_sql": "WITH hourly_performance AS (\n    SELECT\n        h.hour_label,\n        h.time_band,\n        SUM(mp.planned_stops) AS total_planned_stops,\n        SUM(mp.punctuality_stops) AS total_punctuality_stops,\n        SUM(mp.on_time_stops) AS total_on_time_stops\n    FROM\n        mart_weekday_hour mp\n    JOIN\n        dim_hour h ON mp.planned_hour = h.hour_of_day\n    WHERE\n        mp.service_date BETWEEN '2025-12-01' AND '2026-11-30'\n    GROUP BY\n        h.hour_label, h.time_band\n)\nSELECT\n    time_band,\n    (SUM(total_on_time_stops) * 1.0 / SUM(total_punctuality_stops)) AS punctuality_rate\nFROM\n    hourly_performance\nGROUP BY\n    time_band\nORDER BY\n    time_band;",
+      "gold_sql": "SELECT h.time_band, sum(w.on_time_stops) / sum(w.punctuality_stops) AS punctuality_rate FROM mart_weekday_hour AS w JOIN dim_hour AS h ON h.hour_of_day = w.planned_hour GROUP BY h.time_band",
+      "detail": "BinderException: Binder Error: Table \"mp\" does not have a column named \"service_date\"\n\nCandidate bindings: : \"iso_weekday\"\n\nLINE 13:         mp.service_date BETWEEN '2025-12-01' AND '2026-11-30'\n                 ^^^^^^^^^^^^^^^",
+      "example": false,
+      "result_preview": null,
+      "answer": null
+    },
+    {
+      "id": 20,
+      "question": "Compare the punctuality rate on weekdays, Saturdays and Sundays or public holidays.",
+      "status": "wrong",
+      "predicted_sql": "WITH daily_punctuality AS (\n    SELECT\n        day_type,\n        AVG(punctuality_rate) AS avg_punctuality_rate\n    FROM\n        mart_daily_performance\n    WHERE\n        service_date BETWEEN '2025-12-01' AND '2026-11-30'\n    GROUP BY\n        day_type\n)\nSELECT\n    day_type,\n    avg_punctuality_rate,\n    LAG(avg_punctuality_rate) OVER (ORDER BY day_type) AS previous_day_type_avg_punctuality_rate,\n    (avg_punctuality_rate - LAG(avg_punctuality_rate) OVER (ORDER BY day_type)) AS change_from_previous_day_type\nFROM\n    daily_punctuality\nORDER BY\n    day_type;",
+      "gold_sql": "SELECT day_type, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_daily_performance GROUP BY day_type",
+      "detail": "result differs from the gold result",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "day_type",
+          "avg_punctuality_rate",
+          "previous_day_type_avg_punctuality_rate",
+          "change_from_previous_day_type"
+        ],
+        "index": [
+          0,
+          1,
+          2
+        ],
+        "data": [
+          [
+            "Saturday",
+            0.9208811035,
+            null,
+            null
+          ],
+          [
+            "Sunday/holiday",
+            0.9495056641,
+            0.9208811035,
+            0.0286245606
+          ],
+          [
+            "Weekday",
+            0.8935115061,
+            0.9495056641,
+            -0.055994158
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 21,
+      "question": "How many stations are covered?",
+      "status": "correct",
+      "predicted_sql": "SELECT COUNT(DISTINCT station_id) AS number_of_stations\nFROM mart_station_performance\nWHERE year_month BETWEEN '2025-12' AND '2026-11';",
+      "gold_sql": "SELECT count(*) AS stations FROM dim_station",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "number_of_stations"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            57
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 22,
+      "question": "Which stations have more than one EVA number?",
+      "status": "correct",
+      "predicted_sql": "SELECT station_name\nFROM dim_station\nWHERE n_eva > 1;",
+      "gold_sql": "SELECT station_name FROM dim_station WHERE n_eva > 1",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "station_name"
+        ],
+        "index": [
+          0,
+          1,
+          2
+        ],
+        "data": [
+          [
+            "Hamburg Hbf"
+          ],
+          [
+            "Hamburg-Harburg"
+          ],
+          [
+            "Hamburg-Altona"
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 23,
+      "question": "In January 2026, which station had the highest cancellation rate, and what was it?",
+      "status": "error",
+      "predicted_sql": "SELECT \n    station_name, \n    MAX(cancellation_rate) AS highest_cancellation_rate\nFROM \n    mart_station_performance\nJOIN \n    dim_date ON mart_station_performance.service_date = dim_date.service_date\nWHERE \n    dim_date.year_month = '2026-01'\nGROUP BY \n    station_name\nORDER BY \n    highest_cancellation_rate DESC\nLIMIT 1;",
+      "gold_sql": "SELECT station_name, sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_station_performance WHERE year_month = '2026-01' GROUP BY station_name HAVING sum(punctuality_stops) >= 1000 ORDER BY cancellation_rate DESC LIMIT 1",
+      "detail": "BinderException: Binder Error: Table \"mart_station_performance\" does not have a column named \"service_date\"\n\nCandidate bindings: : \"station_id\"\n\nLINE 7:     dim_date ON mart_station_performance.service_date = dim_date.service_da...\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "example": true,
+      "result_preview": null,
+      "answer": null
+    },
+    {
+      "id": 24,
+      "question": "What share of arrivals was 15 minutes or more late over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    SUM(delayed_15_stops) / SUM(punctuality_stops) AS share_15_minutes_or_more_late\nFROM \n    mart_daily_performance\nWHERE \n    service_date BETWEEN '2025-12-01' AND '2026-11-30';",
+      "gold_sql": "SELECT sum(delayed_15_stops) / sum(punctuality_stops) AS share_15_min_late FROM mart_daily_performance",
+      "detail": "",
+      "example": false,
+      "result_preview": {
+        "columns": [
+          "share_15_minutes_or_more_late"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            0.0208383514
+          ]
+        ]
+      },
+      "answer": null
+    },
+    {
+      "id": 25,
+      "question": "Which month had the biggest drop in punctuality compared with the month before, and how big was the drop?",
+      "status": "wrong",
+      "predicted_sql": "WITH monthly_punctuality AS (\n    SELECT\n        year_month,\n        SUM(punctuality_stops) AS total_punctuality_stops,\n        SUM(on_time_stops) AS total_on_time_stops,\n        (SUM(on_time_stops) * 1.0 / SUM(punctuality_stops)) AS punctuality_rate\n    FROM\n        mart_daily_performance\n    WHERE\n        service_date BETWEEN '2025-12-01' AND '2026-11-30'\n    GROUP BY\n        year_month\n    HAVING\n        SUM(punctuality_stops) >= 1000\n),\nmonthly_punctuality_with_lag AS (\n    SELECT\n        year_month,\n        punctuality_rate,\n        LAG(punctuality_rate) OVER (ORDER BY year_month) AS previous_month_punctuality_rate\n    FROM\n        monthly_punctuality\n)\nSELECT\n    year_month,\n    (previous_month_punctuality_rate - punctuality_rate) AS punctuality_drop\nFROM\n    monthly_punctuality_with_lag\nWHERE\n    previous_month_punctuality_rate IS NOT NULL\nORDER BY\n    punctuality_drop DESC\nLIMIT 1;",
+      "gold_sql": "WITH m AS (SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS rate FROM mart_daily_performance GROUP BY year_month) SELECT year_month, rate - lag(rate) OVER (ORDER BY year_month) AS change FROM m QUALIFY change IS NOT NULL ORDER BY change LIMIT 1",
+      "detail": "result differs from the gold result",
+      "example": true,
+      "result_preview": {
+        "columns": [
+          "year_month",
+          "punctuality_drop"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "2026-01",
+            0.0576038341
+          ]
+        ]
+      },
+      "answer": "The biggest drop in punctuality was in January 2026, with a drop of 5.8%."
+    }
+  ]
+}
