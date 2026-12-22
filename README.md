@@ -246,7 +246,4 @@ column. After the attacks, `dim_station` still had its 57 rows.
 
 ## Use of AI
 
-I built this project with an AI coding assistant (Claude Code). I wrote the project brief: the
-questions, the tech stack, the rules and the phases. Claude Code wrote most of the code, SQL,
-tests and documentation from that brief. Every decision and its reason is recorded in
-[docs/decisions.md](docs/decisions.md).
+I built this project with help from an AI coding assistant.
