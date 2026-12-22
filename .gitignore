@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Data: raw downloads and intermediate files never go into Git.
+# Only the small aggregates in data/aggregates/ are committed.
+data/raw/
+data/interim/
+*.duckdb
+*.duckdb.wal
+
+# Personal notes, kept out of Git on purpose
+INTERVIEW_NOTES.md
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
