@@ -1,0 +1,63 @@
+"""Run every dashboard page headless on the committed aggregates, with and without filters."""
+
+from __future__ import annotations
+
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+DASHBOARD = Path(__file__).resolve().parents[1] / "dashboard"
+PAGES = ["overview", "stations_lines", "time_patterns", "data_quality", "ask"]
+pytestmark = pytest.mark.skipif(
+    not (DASHBOARD.parent / "data" / "aggregates" / "metadata.json").exists(),
+    reason="aggregates not exported",
+)
+
+
+@pytest.fixture(autouse=True)
+def dashboard_on_path(monkeypatch) -> None:
+    monkeypatch.syspath_prepend(str(DASHBOARD))
+    sys.modules.pop("common", None)
+
+
+def run(page: str, **state) -> AppTest:
+    at = AppTest.from_file(str(DASHBOARD / "pages" / f"{page}.py"), default_timeout=60)
+    for key, value in state.items():
+        at.session_state[key] = value
+    return at.run()
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_runs_without_errors(page: str) -> None:
+    at = run(page)
+    assert not at.exception, at.exception
+
+
+@pytest.mark.parametrize("page", PAGES[:3])
+def test_filters_work(page: str) -> None:
+    at = run(
+        page,
+        stations=["hbf"],
+        categories=["Long-distance"],
+        dates=(date(2026, 3, 1), date(2026, 3, 31)),
+    )
+    assert not at.exception, at.exception
+    assert not any("No train stops match" in i.value for i in at.info)
+
+
+@pytest.mark.parametrize("page", PAGES[:3])
+def test_empty_filter_shows_a_message(page: str) -> None:
+    # Hamburg Rübenkamp is served only by the S-Bahn: no long-distance stops at all.
+    at = run(page, stations=["ruebenkamp"], categories=["Long-distance"])
+    assert not at.exception, at.exception
+    assert any("No train stops match" in i.value for i in at.info)
+
+
+def test_overview_numbers_match_the_analysis_query() -> None:
+    at = run("overview")
+    values = {m.label: m.value for m in at.metric}
+    assert values["Arrivals on time"] == "90.6%"  # sql/analysis/01_overall_kpis.sql: 0.9057
+    assert values["Planned stops"] == "9,643,010"

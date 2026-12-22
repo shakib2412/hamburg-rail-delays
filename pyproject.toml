@@ -37,6 +37,10 @@ src = ["src", "tests", "dashboard"]
 # E/F: pycodestyle + pyflakes, I: import order, B: bugbear, UP: modern syntax, SIM: simplify
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
+[tool.ruff.lint.isort]
+# Dashboard pages import the shared module next to them as `common`.
+known-local-folder = ["common"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
