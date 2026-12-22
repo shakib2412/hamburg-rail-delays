@@ -1,6 +1,6 @@
-name,pct,punctuality_stops
-Neugraben,87.8,93159
-Altona,87.0,309418
-Dammtor,86.4,183965
-Hbf,84.2,553983
-Harburg,80.4,250764
+station_name;pct;main;hi;label
+Hamburg-Neugraben;87.8;87.8;nan;93,159 arrivals
+Hamburg-Altona;87.0;87.0;nan;309,418 arrivals
+Hamburg Dammtor;86.4;86.4;nan;183,965 arrivals
+Hamburg Hbf;84.2;84.2;nan;553,983 arrivals
+Hamburg-Harburg;80.4;nan;80.4;250,764 arrivals

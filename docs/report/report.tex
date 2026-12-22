@@ -1,0 +1,310 @@
+% Hamburg Rail Delays: short project report.
+% Every number comes from numbers.tex and data/*.csv, written by build_figures.py from the
+% committed aggregates. Rebuild: uv run python docs/report/build_figures.py,
+% then latexmk -pdf report.tex in this folder.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,margin=2cm,top=1.8cm,bottom=2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usetikzlibrary{positioning,arrows.meta}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{ink}{HTML}{1C2430}
+\definecolor{muted}{HTML}{5B6573}
+\definecolor{bar}{HTML}{C4C9D2}
+\definecolor{rule}{HTML}{D5D9E0}
+\definecolor{band}{HTML}{EEF0F3}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{itemsep=1pt,topsep=2pt,leftmargin=1.2em}
+
+\titleformat{\section}{\sffamily\large\bfseries\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+
+\input{numbers.tex}
+
+\pgfplotsset{
+  report/.style={
+    width=\linewidth, height=4.6cm,
+    axis line style={rule}, tick style={draw=none},
+    major grid style={rule, line width=0.3pt},
+    tick label style={font=\sffamily\scriptsize, text=muted},
+    label style={font=\sffamily\scriptsize, text=muted},
+    title style={font=\sffamily\small\bfseries, text=ink, align=left},
+    every axis title/.style={at={(0,1)}, anchor=south west, yshift=2pt},
+    axis x line*=bottom, axis y line*=left,
+    /pgf/number format/assume math mode=true,
+  },
+  hbars/.style={
+    report, xbar, xmin=0, xmax=100, bar width=8pt, bar shift=0pt,
+    ytick=data, ymajorgrids=false, xmajorgrids=true, scale only axis,
+    xticklabel={\pgfmathprintnumber{\tick}\%},
+    yticklabel style={align=right, font=\sffamily\scriptsize, text=ink},
+  },
+  barlabels/.style={
+    nodes near coords={\pgfmathprintnumber[fixed,precision=1,fixed zerofill]{\pgfplotspointmeta}\%},
+    nodes near coords style={font=\sffamily\scriptsize, text=ink},
+  },
+}
+\pgfplotstableset{col sep=comma}
+
+\newcommand{\figtitle}[1]{{\sffamily\small\bfseries #1}\par\vspace{1pt}}
+\newcommand{\caveat}[1]{\par\vspace{1pt}{\sffamily\scriptsize\color{muted} #1}\par}
+
+\begin{document}
+
+{\sffamily
+{\small\color{muted} Project report \textperiodcentered{} \nFirstMonth{} to \nLastMonth}\par\vspace{2pt}
+{\LARGE\bfseries How punctual are trains at Hamburg's \nStations{} stations?}\par\vspace{4pt}
+{\normalsize Shakib Al Hasan \textperiodcentered{} M.Sc.\ Data Science and Artificial
+Intelligence, Universit\"at Hamburg \textperiodcentered{} December 2026}\par}
+\vspace{2pt}{\color{rule}\rule{\linewidth}{0.6pt}}
+
+\section{Problem}
+
+Deutsche Bahn publishes one punctuality figure for all of Germany. An operations manager in
+Hamburg needs the local picture: how punctual trains are at the city's stations, whether it
+is getting better or worse, which stations and lines do worst, at which hours and weekdays
+delays pile up, how often stops are cancelled, and how far the data can be trusted. This
+project answers those questions with a public dashboard, a monthly e-mail report and this
+summary. It is an independent student project and is not affiliated with Deutsche Bahn.
+
+\section{Data}
+
+The source is the \href{https://github.com/piebro/deutsche-bahn-data}{piebro/deutsche-bahn-data}
+project, which collects Deutsche Bahn's timetable API every hour and publishes one Parquet
+file per month on \href{https://huggingface.co/datasets/piebro/deutsche-bahn-data}{Hugging
+Face} under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. I filtered it to
+Hamburg and aggregated it. The period is \nFirstMonth{} to \nLastMonth.
+
+\begin{itemize}
+  \item \nSourceRows{} source rows at Hamburg stations, \nFactRows{} train stops after cleaning.
+  \item \nStations{} stations inside the city limits, from \nEvaNumbers{} station numbers,
+        checked one by one. Some stations have two numbers and are merged.
+  \item The files contain no reason for any delay or cancellation, so this report never
+        names a cause.
+\end{itemize}
+
+\section{Method}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw=rule, fill=white, rounded corners=2pt, font=\sffamily\scriptsize,
+              align=center, inner sep=3pt, minimum height=9mm, text width=19mm},
+  key/.style={box, draw=accent, line width=0.7pt},
+  arr/.style={-{Stealth[length=4pt]}, draw=muted, line width=0.5pt},
+]
+  \node[box] (src) {Monthly Parquet\\all of Germany};
+  \node[box, right=of src] (ing) {Ingest (DuckDB)\\Hamburg rows only};
+  \node[box, right=of ing] (wh) {Star schema\\and marts (SQL)};
+  \node[box, right=of wh] (qc) {\nChecks{} quality\\checks};
+  \node[box, right=of qc] (agg) {Aggregates\\4.5\,MB in Git};
+  \node[key, right=of agg, yshift=5.5mm] (dash) {Streamlit\\dashboard};
+  \node[box, right=of agg, yshift=-5.5mm] (mail) {Apps Script\\monthly e-mail};
+  \draw[arr] (src) -- (ing);
+  \draw[arr] (ing) -- (wh);
+  \draw[arr] (wh) -- (qc);
+  \draw[arr] (qc) -- (agg);
+  \draw[arr] (agg.east) -- (dash.west);
+  \draw[arr] (agg.east) -- (mail.west);
+\end{tikzpicture}
+\end{center}
+
+DuckDB reads only the needed columns of each remote file and keeps the Hamburg rows. Plain SQL
+files build a star schema (one row of \texttt{fact\_train\_stop} is one train stop at one
+station) and four marts. Quality checks with severity \emph{error} stop the pipeline. The
+dashboard reads only the small aggregates, so it can be hosted for free.
+
+\textbf{Metrics.} A stop is \emph{on time} when the train arrives less than \nThreshold{}
+minutes late, Deutsche Bahn's own threshold. The source column \texttt{delay\_in\_min} turned
+out to be the departure delay, so arrival delay is computed from planned and actual arrival
+times. The \emph{on-time rate} divides on-time arrivals by arrivals that ran; cancelled stops
+have their own rate, cancelled stops divided by planned stops. Groups with fewer than
+\nMinStops{} arrivals are shown but not ranked. Every rate is reported with its count.
+
+\section{Findings}
+
+\textbf{Overall, \nOnTime\% of arrivals were on time} (\nOnTimeStops{} of
+\nArrivalsCounted{}), \nCancelled\% of planned stops were cancelled, and the average arrival
+delay was \nAvgDelay{} minutes.
+
+\textbf{1. The average hides big differences between train categories.} S-Bahn trains, which
+make up most of the arrivals, were on time \nOnTimeSBahn\% of the time; regional trains
+\nOnTimeRegional\%; long-distance trains only \nOnTimeLongdistance\%. ICE arrivals alone
+reached \nOnTimeICE\%.
+
+\textbf{2. Two stations and one month stand out.} \nWorstStation{} (\nWorstStationOnTime\%)
+and \nSecondStation{} (\nSecondStationOnTime\%) rank lowest of the \nRankedStations{}
+stations. \nWorstMonth{} was the weakest month with \nWorstMonthOnTime\% on time, and
+\nCancelMonthRate\% of its planned stops were cancelled.
+
+\textbf{3. Weekday evenings are the worst time.} The weakest weekday-hour slot is
+\nWorstSlot{} with \nWorstSlotOnTime\% on time (\nWorstSlotArrivals{} arrivals). All ten of
+the weakest slots fall between 17:00 and 19:00 on weekdays (slots with at least \nMinCell{}
+arrivals).
+
+\vspace{4pt}
+\noindent
+\begin{minipage}[t]{0.49\linewidth}
+\figtitle{On-time rate by train category}
+\begin{tikzpicture}
+\pgfplotstableread[col sep=semicolon]{data/categories.csv}\cats
+\begin{axis}[hbars, width=0.66\linewidth, height=2.4cm, enlarge y limits=0.3,
+  yticklabels from table={\cats}{train_category}]
+  \addplot[fill=bar, draw=none, barlabels] table[y expr=\coordindex, x=pct] {\cats};
+  \addplot[fill=accent, draw=none] table[y expr=\coordindex, x=hi] {\cats};
+\end{axis}
+\end{tikzpicture}
+\caveat{Arrivals counted: S-Bahn \nArrivalsSBahn, regional \nArrivalsRegional, long-distance
+\nArrivalsLongdistance.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\figtitle{Five stations with the lowest on-time rate}
+\begin{tikzpicture}
+\pgfplotstableread[col sep=semicolon]{data/stations.csv}\stations
+\begin{axis}[hbars, width=0.58\linewidth, height=3.0cm, enlarge y limits=0.14, bar width=7pt,
+  yticklabels from table={\stations}{station_name}]
+  \addplot[fill=bar, draw=none, barlabels] table[y expr=\coordindex, x=pct] {\stations};
+  \addplot[fill=accent, draw=none] table[y expr=\coordindex, x=hi] {\stations};
+\end{axis}
+\end{tikzpicture}
+\caveat{Only stations with at least \nMinStops{} arrivals are ranked.}
+\end{minipage}
+
+\vspace{6pt}
+\noindent
+\begin{minipage}[t]{0.49\linewidth}
+\figtitle{Arrivals on time per month}
+\begin{tikzpicture}
+\begin{axis}[report, height=4.4cm, ymin=\nMonthYmin, ymax=\nMonthYmax, xmin=-0.5, xmax=11.5,
+  ymajorgrids, ytick distance=5, yticklabel={\pgfmathprintnumber{\tick}\%},
+  xtick={0,...,11}, xticklabels from table={data/monthly.csv}{label},
+  x tick label style={font=\sffamily\tiny, text=muted}]
+  \addplot[ybar, bar width=1, fill=band, draw=none, forget plot]
+    table[x=idx, y=band] {data/monthly.csv};
+  \addplot[accent, line width=1pt, mark=none] table[x=idx, y=on_time_pct] {data/monthly.csv};
+  \addplot[only marks, mark=*, mark size=1.6pt, accent] table[x=idx, y=ot_full]
+    {data/monthly.csv};
+  \addplot[only marks, mark=o, mark size=1.8pt, accent, fill=white, mark options={fill=white}]
+    table[x=idx, y=ot_gap] {data/monthly.csv};
+\end{axis}
+\end{tikzpicture}
+\caveat{Dec 2025 to Nov 2026. Grey band and hollow point: the source misses 24 or more hours
+that month (\nGapMonths), so its stop count is too low.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\figtitle{Late arrivals by planned hour}
+\begin{tikzpicture}
+\begin{axis}[report, height=4.4cm, ymin=0, enlarge y limits={upper,value=0.18}, xmin=0, xmax=23,
+  ymajorgrids, ytick distance=5, yticklabel={\pgfmathprintnumber{\tick}\%},
+  xtick={0,3,...,21}, xticklabel={\pgfmathprintnumber{\tick}:00},
+  unbounded coords=jump]
+  \addplot[accent, line width=1pt, mark=none] table[x=planned_hour, y=weekday]
+    {data/hours.csv} node[pos=0.79, above, font=\sffamily\scriptsize, text=accent] {Mon--Fri};
+  \addplot[muted, line width=0.8pt, dashed, mark=none] table[x=planned_hour, y=weekend]
+    {data/hours.csv} node[pos=0.97, below left, font=\sffamily\scriptsize, text=muted]
+    {Sat--Sun};
+\end{axis}
+\end{tikzpicture}
+\caveat{Share of arrivals 6 or more minutes late. Hours under \nMinCell{} arrivals are
+not shown.}
+\end{minipage}
+
+\section{Data quality and limitations}
+
+The pipeline runs \nChecks{} checks. All checks with severity \emph{error} pass (\nErrors{}
+failures); \nWarnings{} warnings are reported on the dashboard: rows without any planned time
+(dropped), departures recorded before arrivals, a few very large delays, arrivals far too
+early, and hours with far fewer stops than usual.
+
+\begin{itemize}
+  \item \textbf{Missing hours.} The data collection skipped \nMissingTotal{} hours in this
+        period, \nMissingJul{} of them in July 2026 (as published by the dataset author).
+        Months with many missing hours have too few stops and are marked in every chart.
+        \nBestMonth{}, the best month at \nBestMonthOnTime\%, is one of them
+        (\nBestMonthMissing{} hours missing).
+  \item \textbf{Not the official figure.} Deutsche Bahn counts whole train runs of its own
+        trains. This project counts every operator, once at each Hamburg station a train
+        stops at, so the S-Bahn dominates the totals.
+  \item \textbf{No trend claim.} Twelve months are one cycle of seasons; a difference between
+        the start and the end of the period is not proof of a trend.
+  \item \textbf{No causes.} The data shows when and where trains were late, never why.
+\end{itemize}
+
+\section{LLM evaluation}
+
+The ``Ask your data'' page turns a question in plain English into one DuckDB query. A parser
+check allows exactly one \texttt{SELECT} on eight allowlisted tables and blocks file, network,
+environment and very expensive functions; the query then runs on a separate read-only database
+with a row, memory and time limit. The public demo never calls a model; it shows saved
+examples.
+
+\textbf{Result: \nLlmCorrect{} of \nLlmQuestions{} questions correct (\nLlmAccuracy\%)} with
+\texttt{\nLlmModel}, run locally through Ollama. An answer counts as correct when its result
+matches the result of hand-checked SQL, whatever the SQL text. Of the failures, \nLlmWrong{}
+returned a wrong result and \nLlmErrors{} raised an error:
+
+\begin{itemize}
+  \item \textbf{Wrong metric definitions (3).} Twice the model divided arrivals with a known
+        delay by planned stops instead of on-time arrivals by arrivals; once it averaged
+        monthly averages instead of dividing sums.
+  \item \textbf{Invalid SQL (2).} A rate in the \texttt{SELECT} list that was not grouped.
+  \item \textbf{Columns from the wrong table (3).} For example \texttt{year\_month} in the
+        weekday-by-hour mart, or a date joined to an hour.
+\end{itemize}
+
+Most failures come from metric definitions, not from SQL syntax. All \nLlmAttacks{}
+prompt-injection attempts were harmless: \nLlmBlocked{} were blocked by the parser check, one
+cross join hit the time limit and one query failed in the database. Afterwards the station
+table still had its \nLlmStationsAfter{} rows.
+
+\section{What I would do next}
+
+\begin{itemize}
+  \item Put the rate formulas into the LLM prompt, or add ready-made rate columns to the
+        marts, and rerun the same 25 questions to measure the change.
+  \item A page ``Will my train be late?'': pick a station, line and hour and see how often
+        that train was late in the past, with the number of arrivals behind it.
+  \item Warn in the dashboard when a date filter starts or ends in the middle of a month, so
+        partial months are not compared with full ones.
+  \item Extend the comparison to a second year once the data exists, to separate seasons
+        from trends.
+\end{itemize}
+
+\section{Links}
+
+\begin{itemize}
+  \item Live demo: added after deployment.
+  \item Code and documentation:
+        \href{https://github.com/shakib2412/hamburg-rail-delays}{github.com/shakib2412/hamburg-rail-delays}
+  \item Data: Deutsche Bahn, via
+        \href{https://github.com/piebro/deutsche-bahn-data}{piebro/deutsche-bahn-data}
+        on \href{https://huggingface.co/datasets/piebro/deutsche-bahn-data}{Hugging Face},
+        licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+        Filtered to Hamburg stations and aggregated for this project.
+  \item On-time threshold: Deutsche Bahn's punctuality definition, linked in the repository's
+        \texttt{docs/metrics.md}.
+\end{itemize}
+
+\textbf{Use of AI.} I built this project with an AI coding assistant (Claude Code). I wrote
+the project brief: the questions, the tech stack, the rules and the phases. Claude Code wrote
+most of the code, SQL, tests and documentation from that brief.
+All numbers in this report are generated from the project's data by
+\texttt{docs/report/build\_figures.py}.
+
+\end{document}

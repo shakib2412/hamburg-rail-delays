@@ -33,3 +33,10 @@ Thumbs.db
 # Logs
 *.log
 apps_script/sample_email.html
+
+# LaTeX build files
+docs/report/*.aux
+docs/report/*.fdb_latexmk
+docs/report/*.fls
+docs/report/*.out
+docs/report/*.synctex.gz

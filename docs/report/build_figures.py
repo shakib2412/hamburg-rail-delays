@@ -80,8 +80,10 @@ def main() -> None:
         m[f"Arrivals{key}"] = tex_num(row["punctuality_stops"])
     cat_out = cat.reset_index()[["train_category", "punctuality_rate", "punctuality_stops"]]
     cat_out["pct"] = (100 * cat_out["punctuality_rate"]).round(1)
-    cat_out[["train_category", "pct", "punctuality_stops"]].to_csv(
-        DATA / "categories.csv", index=False
+    cat_out = highlight(cat_out, cat_out["pct"] == cat_out["pct"].min())
+    cat_out["label"] = cat_out["punctuality_stops"].map(num) + " arrivals"
+    cat_out.iloc[::-1][["train_category", "pct", "main", "hi", "label"]].to_csv(
+        DATA / "categories.csv", index=False, na_rep="nan", sep=";"
     )
 
     # Months
@@ -91,6 +93,10 @@ def main() -> None:
     monthly["on_time_pct"] = (100 * monthly["punctuality_rate"]).round(1)
     monthly["cancel_pct"] = (100 * monthly["cancellation_rate"]).round(1)
     monthly["many_missing"] = (monthly["source_reported_missing_hours"] >= 24).astype(int)
+    monthly["band"] = monthly["many_missing"] * 100
+    gap = monthly["many_missing"] == 1
+    monthly["ot_full"] = monthly["on_time_pct"].where(~gap)
+    monthly["ot_gap"] = monthly["on_time_pct"].where(gap)
     monthly[
         [
             "idx",
@@ -100,8 +106,16 @@ def main() -> None:
             "cancel_pct",
             "source_reported_missing_hours",
             "many_missing",
+            "band",
+            "ot_full",
+            "ot_gap",
         ]
-    ].to_csv(DATA / "monthly.csv", index=False)
+    ].to_csv(DATA / "monthly.csv", index=False, na_rep="nan")
+    names = [month_name(x) for x in monthly.loc[gap, "month"]]
+    m["GapMonths"] = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
+    lo, hi = monthly["on_time_pct"].min(), monthly["on_time_pct"].max()
+    m["MonthYmin"] = str(int(5 * ((lo - 1) // 5)))
+    m["MonthYmax"] = str(int(5 * -(-(hi + 1) // 5)))
     worst = monthly.loc[monthly["punctuality_rate"].idxmin()]
     best = monthly.loc[monthly["punctuality_rate"].idxmax()]
     most_cancel = monthly.loc[monthly["cancellation_rate"].idxmax()]
@@ -124,9 +138,11 @@ def main() -> None:
     st = st[st["ranked"]].merge(stations[["station_id", "station_name"]], on="station_id")
     top = st.nsmallest(5, "punctuality_rate").copy()
     top["pct"] = (100 * top["punctuality_rate"]).round(1)
-    top["name"] = top["station_name"].str.replace("Hamburg-", "", regex=False)
-    top["name"] = top["name"].str.replace("Hamburg ", "", regex=False)
-    top.iloc[::-1][["name", "pct", "punctuality_stops"]].to_csv(DATA / "stations.csv", index=False)
+    top = highlight(top, top["pct"] == top["pct"].min())
+    top["label"] = top["punctuality_stops"].map(num) + " arrivals"
+    top.iloc[::-1][["station_name", "pct", "main", "hi", "label"]].to_csv(
+        DATA / "stations.csv", index=False, na_rep="nan", sep=";"
+    )
     m |= {
         "WorstStation": top.iloc[0]["station_name"],
         "WorstStationOnTime": pct(top.iloc[0]["punctuality_rate"]),
@@ -190,6 +206,14 @@ def main() -> None:
     social_preview(m, cat)
     for key, value in m.items():
         print(f"{key:22} {value}")
+
+
+def highlight(df: pd.DataFrame, mask: pd.Series) -> pd.DataFrame:
+    """Split pct into a grey series and an accent series, so one bar can be highlighted."""
+    out = df.copy()
+    out["main"] = out["pct"].where(~mask)
+    out["hi"] = out["pct"].where(mask)
+    return out
 
 
 def add_cells(wh: pd.DataFrame, min_cell: int) -> pd.DataFrame:

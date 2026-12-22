@@ -21,7 +21,7 @@ Streamlit Community Cloud, which puts an app to sleep after 12 hours without vis
 see a sleeping page, click "Yes, get this app back up!" and wait for it to start. Run it
 locally with the commands below.
 
-**Report:** a four-page summary of the problem, method, findings and limits is in
+**Report:** a three-page summary of the problem, method, findings and limits is in
 [docs/report/report.pdf](docs/report/report.pdf).
 
 ![Overview page of the dashboard: four key figures (90.6% of arrivals on time, 3.6% of stops cancelled, 1.8 minutes average delay, 9,643,010 planned stops) above a line chart of the monthly on-time rate from Dec 2025 to Nov 2026, with grey bands over the three months that miss many hours of source data](docs/screenshots/overview.png)

@@ -1,4 +1,4 @@
-train_category,pct,punctuality_stops
-S-Bahn,91.5,8338172
-Regional,79.9,315854
-Long-distance,54.2,130978
+train_category;pct;main;hi;label
+Long-distance;54.2;nan;54.2;130,978 arrivals
+Regional;79.9;79.9;nan;315,854 arrivals
+S-Bahn;91.5;91.5;nan;8,338,172 arrivals
