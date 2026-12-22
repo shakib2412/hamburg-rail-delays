@@ -1,0 +1,36 @@
+# Pipeline settings. Paths are relative to the repository root.
+
+[period]
+# Inclusive first and last month to ingest and analyse (YYYY-MM).
+first_month = "2025-12"
+last_month = "2026-11"
+
+[source]
+url_template = "https://huggingface.co/datasets/piebro/deutsche-bahn-data/resolve/main/monthly_processed_data/data-{month}.parquet"
+# Retries for remote reads before falling back to a full download of the month.
+remote_retries = 3
+retry_wait_seconds = 20
+
+[paths]
+raw_dir = "data/raw"
+interim_dir = "data/interim"
+warehouse = "data/warehouse.duckdb"
+aggregates_dir = "data/aggregates"
+stations_csv = "config/stations.csv"
+train_types_csv = "config/train_types.csv"
+holidays_csv = "config/holidays_hamburg.csv"
+source_missing_hours_csv = "config/source_missing_hours.csv"
+
+[metrics]
+# Deutsche Bahn counts a stop as punctual below 6 minutes of arrival delay (up to 5:59).
+on_time_threshold_min = 6
+# Groups with fewer stops are shown but never ranked.
+min_stops_for_ranking = 1000
+
+[quality]
+extreme_delay_min = 300
+negative_delay_min = -5
+# An hour is flagged as probably missing when it has fewer stops than this share of the
+# median for the same weekday and hour, and that median is at least min_median_stops.
+missing_hour_share = 0.2
+missing_hour_min_median_stops = 30

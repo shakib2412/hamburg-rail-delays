@@ -1,0 +1,31 @@
+train_type,train_category,is_rail,description
+S,S-Bahn,true,S-Bahn Hamburg
+RB,Regional,true,Regionalbahn
+RE,Regional,true,Regional-Express
+ME,Regional,true,metronom
+AKN,Regional,true,AKN Eisenbahn
+NBE,Regional,true,nordbahn
+RSU,Regional,true,Regional train (operator code RSU)
+ICE,Long-distance,true,Intercity-Express
+IC,Long-distance,true,Intercity
+EC,Long-distance,true,EuroCity
+ECE,Long-distance,true,EuroCity-Express
+RJ,Long-distance,true,Railjet
+NJ,Long-distance,true,Nightjet
+EN,Long-distance,true,EuroNight
+FLX,Long-distance,true,Flixtrain
+D,Long-distance,true,Long-distance special or charter train
+UEX,Long-distance,true,Urlaubs-Express
+ES,Long-distance,true,European Sleeper
+DZ,Long-distance,true,Special train
+MSM,Long-distance,true,Special train
+Bus,Bus,false,Replacement or regular bus service
+SEV,Bus,false,Schienenersatzverkehr (rail replacement bus)
+DB,Regional,true,DB Regio train (seen on line RE5)
+ENO,Regional,true,enno regional train
+R,Regional,true,Regional train
+FLX20,Long-distance,true,Flixtrain (line number in type field)
+DPN,Long-distance,true,Private long-distance train (seen on Flixtrain lines)
+SDZ,Long-distance,true,Sonderzug (special train)
+GV,Non-passenger,false,Güterverkehr (freight train)
+LPFT,Non-passenger,false,Light locomotive run

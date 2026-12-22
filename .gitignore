@@ -29,3 +29,6 @@ INTERVIEW_NOTES.md
 .idea/
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log

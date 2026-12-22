@@ -1,0 +1,74 @@
+eva,station_id,station_name,include,note
+08002547,airport,"Hamburg Airport (Flughafen)",true,
+08000512,alte_woehr,"Hamburg Alte Wöhr",true,
+08000908,berliner_tor,"Hamburg Berliner Tor",true,
+08000971,billwerder_moorfleet,"Hamburg Billwerder-Moorfleet",true,
+08002548,dammtor,"Hamburg Dammtor",true,
+08001438,diebsteich,"Hamburg Diebsteich",true,
+08002551,elbbruecken,"Hamburg Elbbrücken",true,
+08001739,elbgaustrasse,"Hamburg Elbgaustraße",true,
+08002106,friedrichsberg,"Hamburg Friedrichsberg",true,
+08002628,hasselbrook,"Hamburg Hasselbrook",true,
+08002549,hbf,"Hamburg Hbf",true,"Mainline platforms; merged with S-Bahn EVA"
+08098549,hbf,"Hamburg Hbf",true,"S-Bahn platforms; merged with mainline EVA"
+08002873,hochkamp,"Hamburg Hochkamp",true,
+08002946,hoheneichen,"Hamburg Hoheneichen",true,
+08002550,holstenstrasse,"Hamburg Holstenstraße",true,
+08003137,jungfernstieg,"Hamburg Jungfernstieg",true,
+08003312,klein_flottbek,"Hamburg Klein Flottbek",true,
+08003410,kornweg,"Hamburg Kornweg (Klein Borstel)",true,
+08006706,koenigstrasse,"Hamburg Königstraße",true,
+08003518,landungsbruecken,"Hamburg Landungsbrücken",true,
+08003519,landwehr,"Hamburg Landwehr",true,
+08004048,mittlerer_landweg,"Hamburg Mittlerer Landweg",true,
+08006750,neuwiedenthal,"Hamburg Neuwiedenthal",true,
+08006705,reeperbahn,"Hamburg Reeperbahn",true,
+08005207,ruebenkamp,"Hamburg Rübenkamp",true,
+08005663,stadthausbruecke,"Hamburg Stadthausbrücke",true,
+08006198,wandsbeker_chaussee,"Hamburg Wandsbeker Chaussee",true,
+08000779,allermoehe,"Hamburg-Allermöhe",true,
+08002553,altona,"Hamburg-Altona",true,"Mainline platforms; merged with S-Bahn EVA"
+08098553,altona,"Hamburg-Altona",true,"S-Bahn platforms; merged with mainline EVA"
+08000780,bahrenfeld,"Hamburg-Bahrenfeld",true,
+08000805,barmbek,"Hamburg-Barmbek",true,
+08002554,bergedorf,"Hamburg-Bergedorf",true,
+08001007,blankenese,"Hamburg-Blankenese",true,
+08002555,eidelstedt,"Hamburg-Eidelstedt",true,
+08002556,fischbek,"Hamburg-Fischbek",true,
+08004266,hammerbrook,"Hamburg-Hammerbrook",true,
+08000147,harburg,"Hamburg-Harburg",true,"Mainline platforms; merged with S-Bahn EVA"
+08004267,harburg_rathaus,"Hamburg-Harburg Rathaus",true,
+08098147,harburg,"Hamburg-Harburg",true,"S-Bahn platforms; merged with mainline EVA"
+08006749,heimfeld,"Hamburg-Heimfeld",true,
+08003088,iserbrook,"Hamburg-Iserbrook",true,
+08003541,langenfelde,"Hamburg-Langenfelde",true,
+08004241,nettelnburg,"Hamburg-Nettelnburg",true,
+08002557,neugraben,"Hamburg-Neugraben",true,
+08004661,ohlsdorf,"Hamburg-Ohlsdorf",true,
+08004719,othmarschen,"Hamburg-Othmarschen",true,
+08002562,ottensen,"Hamburg-Ottensen",true,
+08004862,poppenbuettel,"Hamburg-Poppenbüttel",true,
+08002558,rahlstedt,"Hamburg-Rahlstedt",true,
+08005106,rissen,"Hamburg-Rissen",true,
+08005191,rothenburgsort,"Hamburg-Rothenburgsort",true,
+08002559,stellingen,"Hamburg-Stellingen",true,
+08070146,sternschanze,"Hamburg-Sternschanze",true,
+08005785,suelldorf,"Hamburg-Sülldorf",true,
+08005870,tiefstack,"Hamburg-Tiefstack",true,
+08006197,tonndorf,"Hamburg-Tonndorf",true,
+08006062,veddel,"Hamburg-Veddel",true,
+08002560,wandsbek,"Hamburg-Wandsbek",false,"Operational point; only 9 rows in 12 months"
+08006319,wellingsbuettel,"Hamburg-Wellingsbüttel",true,
+08002561,wilhelmsburg,"Hamburg-Wilhelmsburg",true,
+08002593,harburg_schwaben,"Harburg (Schwab)",false,"Harburg in Bavaria, not Hamburg-Harburg"
+08002403,grossburgwedel,"Großburgwedel",false,"Near Hannover; name contains 'burgwedel'"
+08004819,pinneberg,"Pinneberg",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08006236,wedel_holst,"Wedel (Holst)",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08002545,halstenbek,"Halstenbek",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08000446,ahrensburg,"Ahrensburg",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08005016,reinbek,"Reinbek",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08006541,wohltorf,"Wohltorf",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08000669,aumuehle,"Aumühle",false,"Outside Hamburg city limits (Schleswig-Holstein)"
+08004247,neu_wulmstorf,"Neu Wulmstorf",false,"Outside Hamburg city limits (Lower Saxony)"
+08001315,buxtehude,"Buxtehude",false,"Outside Hamburg city limits (Lower Saxony)"
+08003929,meckelfeld,"Meckelfeld",false,"Outside Hamburg city limits (Lower Saxony)"
