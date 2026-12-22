@@ -47,10 +47,13 @@ st.dataframe(
 
 st.subheader("Missing hours in the source data")
 st.markdown(
-    "The data collection skipped some hours. Those hours have almost no stops, so stop counts "
-    "in these months are too low. This project detects them by comparing each hour with the "
-    "median of the same weekday and hour, and compares the result with the list published by "
-    "the dataset author."
+    "The data collection skipped some hours. The dataset author publishes how many hours are "
+    "missing per month, counted from the raw API responses for all of Germany. The Overview "
+    "uses that number. This project also counts the Hamburg hours that have fewer than 20% of "
+    "the usual stops for that weekday and hour. The two counts measure different things and "
+    "do not have to match: when a collection run is skipped, the timetable for that hour often "
+    "still arrives with another run, so Hamburg stops are still there; and very quiet night "
+    "hours (fewer than 30 stops in a usual week) cannot be judged."
 )
 missing = load("quality_missing_hours")
 summary = monthly_summary()
@@ -58,14 +61,14 @@ fig = go.Figure()
 fig.add_bar(
     x=summary["month"].map(month_mid),
     y=summary["detected_missing_hours"],
-    name="Detected here",
+    name="Hamburg hours with too few stops (this project)",
     marker_color=ACCENT,
     text=summary["detected_missing_hours"],
 )
 fig.add_bar(
     x=summary["month"].map(month_mid),
     y=summary["source_reported_missing_hours"],
-    name="Reported by dataset",
+    name="Missing hours published by the dataset",
     marker_color=GREY_FILL,
     text=summary["source_reported_missing_hours"],
 )
@@ -73,7 +76,7 @@ fig.update_traces(
     textposition="outside",
     textfont={"color": MUTED},
     marker_line_width=0,
-    hovertemplate="%{x}<br>%{fullData.name}: %{y} hours<extra></extra>",
+    hovertemplate="%{x|%b %Y}<br>%{fullData.name}: %{y} hours<extra></extra>",
 )
 style(fig, 360, "Missing hours per month")
 fig.update_layout(
@@ -87,7 +90,7 @@ fig.update_yaxes(title="Hours")
 month_axis(fig)
 st.plotly_chart(fig, width="stretch")
 
-with st.expander(f"All {len(missing)} detected hours"):
+with st.expander(f"All {len(missing)} Hamburg hours with too few stops"):
     st.dataframe(
         missing[["local_hour", "n_stops", "median_stops"]],
         hide_index=True,

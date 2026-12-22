@@ -70,6 +70,37 @@ def test_summary_text_names_best_and_worst_month() -> None:
         }
     )
     text = " ".join(monthly_summary_text(monthly))
-    assert "Best month: 2026-02 with 90.0%" in text
-    assert "Weakest month: 2026-01 with 80.0%" in text
-    assert "Most cancellations: 2026-01, 5.0%" in text
+    assert "Best month: Feb 2026 with 90.0%" in text
+    assert "Weakest month: Jan 2026 with 80.0%" in text
+    assert "Most cancellations: Jan 2026, 5.0%" in text
+
+
+def six_months(missing: list[int]) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "year_month": [f"2026-0{i}" for i in range(1, 7)],
+            "punctuality_rate": [0.80, 0.85, 0.86, 0.87, 0.88, 0.95],
+            "punctuality_stops": [1000] * 6,
+            "on_time_stops": [800, 850, 860, 870, 880, 950],
+            "cancellation_rate": [0.05, 0.01, 0.01, 0.01, 0.01, 0.01],
+            "missing_hours": missing,
+        }
+    )
+
+
+def test_summary_warns_when_best_or_weakest_month_has_many_missing_hours() -> None:
+    text = " ".join(monthly_summary_text(six_months([30, 0, 0, 0, 0, 102]), many_missing=24))
+    assert (
+        "Weakest month: Jan 2026 with 80.0% (1,000 stops; 30 hours of source data missing)" in text
+    )
+    assert "(1,000 stops; 102 hours of source data missing)" in text
+
+
+def test_summary_has_no_missing_note_for_complete_months() -> None:
+    text = " ".join(monthly_summary_text(six_months([0, 0, 0, 0, 0, 5]), many_missing=24))
+    assert "missing" not in text
+
+
+def test_summary_does_not_call_two_seasons_a_trend() -> None:
+    text = " ".join(monthly_summary_text(six_months([0] * 6), many_missing=24))
+    assert "not proof of a trend" in text

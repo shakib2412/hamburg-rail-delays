@@ -4,27 +4,32 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from hamburg_rail.metrics import group_rates, monthly_summary_text, totals
+from hamburg_rail.metrics import group_rates, month_name, monthly_summary_text, totals
 
 from common import (
     ACCENT,
     BAND,
     CANCEL_HELP,
+    CATEGORY_ORDER,
     DELAY_HELP,
+    GREY_FILL,
     GREY_LINE,
     INK,
     MANY_MISSING_HOURS,
     MUTED,
     ON_TIME_HELP,
+    as_percent,
     filtered,
     footer,
-    load,
     month_axis,
     month_mid,
+    monthly_summary,
     page_style,
     pct,
+    percent_column,
     sidebar_filters,
     style,
+    with_month_names,
 )
 
 page_style()
@@ -44,11 +49,20 @@ with st.container(key="kpis"):
         border=True,
         help=f"{int(t['punctuality_stops']):,} arrivals in the punctuality base",
     )
+st.caption(
+    "Cancelled stops are not part of the on-time rate: it counts only arrivals that ran. "
+    "Cancellations have their own rate."
+)
 
 df = df.assign(year_month=df["service_date"].astype(str).str[:7])
 monthly = group_rates(df, ["year_month"])
-missing = load("quality_missing_hours").groupby("year_month").size().rename("missing_hours")
+# Missing hours as published by the dataset author (whole collection, all of Germany). See
+# docs/data_quality.md for why this project's own Hamburg count differs.
+missing = monthly_summary()[["month", "source_reported_missing_hours"]].rename(
+    columns={"month": "year_month", "source_reported_missing_hours": "missing_hours"}
+)
 monthly = monthly.merge(missing, on="year_month", how="left").fillna({"missing_hours": 0})
+monthly["month_name"] = monthly["year_month"].map(month_name)
 monthly["label"] = monthly["year_month"].map(month_mid)
 
 
@@ -60,7 +74,7 @@ def month_chart(column: str, title: str, axis_title: str, worst: str, main: bool
     gappy = data["missing_hours"] >= MANY_MISSING_HOURS
     hover = (
         "%{customdata[2]}<br>" + axis_title + ": %{y:.1%}<br>Stops: %{customdata[0]:,}"
-        "<br>Missing source hours: %{customdata[1]:.0f}<extra></extra>"
+        "<br>Hours missing in the source: %{customdata[1]:.0f}<extra></extra>"
     )
     color = ACCENT if main else GREY_LINE
     fig = go.Figure(
@@ -74,7 +88,7 @@ def month_chart(column: str, title: str, axis_title: str, worst: str, main: bool
                 "color": ["white" if g else color for g in gappy],
                 "line": {"color": color, "width": 2},
             },
-            customdata=data[[base, "missing_hours", "year_month"]],
+            customdata=data[[base, "missing_hours", "month_name"]],
             hovertemplate=hover,
         )
     )
@@ -120,24 +134,65 @@ st.plotly_chart(
     month_chart("punctuality_rate", "Arrivals on time per month", "On time", "min", main=True),
     width="stretch",
 )
+st.caption(
+    f"Grey band: the source misses {MANY_MISSING_HOURS} or more hours that month (number on "
+    "top, as published by the dataset); its point is hollow and its stop count is too low."
+)
 with st.container(key="summary"):
     st.subheader("Summary")
-    st.markdown("\n".join(f"- {line}" for line in monthly_summary_text(monthly)))
+    lines = monthly_summary_text(monthly, many_missing=MANY_MISSING_HOURS)
+    st.markdown("\n".join(f"- {line}" for line in lines))
     st.caption("Generated from the filtered data with fixed rules, not by an AI model.")
+
+
+def category_chart(by_category) -> go.Figure:
+    """On-time rate per train category, with the number of arrivals behind each rate."""
+    data = by_category.iloc[::-1]  # Plotly draws the first bar at the bottom
+    worst = data["punctuality_rate"].idxmin()
+    fig = go.Figure(
+        go.Bar(
+            x=data["punctuality_rate"],
+            # Category and arrival count on the left, so the bar label stays short on a phone.
+            y=[
+                f"{c}<br><span style='font-size:11px'>{int(n):,} arrivals</span>"
+                for c, n in zip(data["train_category"], data["punctuality_stops"], strict=True)
+            ],
+            orientation="h",
+            marker={"color": [ACCENT if i == worst else GREY_FILL for i in data.index]},
+            text=[pct(r) for r in data["punctuality_rate"]],
+            textposition="outside",
+            textfont={"color": MUTED},
+            cliponaxis=False,
+            hovertemplate="On time: %{x:.1%}<extra></extra>",
+        )
+    )
+    fig.update_xaxes(tickformat=".0%", range=[0, 1.15], showgrid=False, showticklabels=False)
+    fig.update_yaxes(showgrid=False, title=None)
+    return style(fig, 64 + 48 * len(data), "Arrivals on time by train category")
+
+
+by_category = group_rates(df, ["train_category"])
+by_category = by_category[by_category["train_category"].isin(CATEGORY_ORDER)]
+by_category = (
+    by_category.set_index("train_category")
+    .reindex(CATEGORY_ORDER)
+    .dropna(subset=["punctuality_rate"])
+    .reset_index()
+)
+if not by_category.empty:
+    st.plotly_chart(category_chart(by_category), width="stretch")
+
 st.plotly_chart(
     month_chart("cancellation_rate", "Stops cancelled per month", "Cancelled", "max", main=False),
     width="stretch",
 )
 st.caption(
     "Labels show the weakest month in the current selection (fewest on time, most "
-    "cancelled) and the latest month. Grey bands with open markers: at least "
-    f"{MANY_MISSING_HOURS} hours of source data were detected as missing that month (number "
-    "on top), so its stop count is too low; the rate is less affected. Details on the Data "
-    "quality page."
+    "cancelled) and the latest month. How missing hours are counted: Data quality page."
 )
 
 with st.expander("Monthly table"):
-    table = monthly[
+    table = with_month_names(as_percent(monthly, ["punctuality_rate", "cancellation_rate"]))[
         [
             "year_month",
             "planned_stops",
@@ -158,12 +213,12 @@ with st.expander("Monthly table"):
             "punctuality_stops": st.column_config.NumberColumn(
                 "Arrivals counted", format="localized"
             ),
-            "punctuality_rate": st.column_config.NumberColumn("On time", format="percent"),
-            "cancellation_rate": st.column_config.NumberColumn("Cancelled", format="percent"),
+            "punctuality_rate": percent_column("On time"),
+            "cancellation_rate": percent_column("Cancelled"),
             "avg_arrival_delay_min": st.column_config.NumberColumn(
-                "Avg delay (min)", format="%.2f"
+                "Avg delay (min)", format="%.1f"
             ),
-            "missing_hours": st.column_config.NumberColumn("Missing source hours"),
+            "missing_hours": st.column_config.NumberColumn("Hours missing in the source"),
         },
     )
 

@@ -52,7 +52,7 @@ CHECKS = [
           "08_extreme_delays.sql"),
     Check("negative_delays", "warning", "Arrivals much earlier than planned",
           "09_negative_delays.sql"),
-    Check("missing_hours", "warning", "Hours with far fewer stops than usual (missing data)",
+    Check("missing_hours", "warning", "Hamburg hours with far fewer stops than usual",
           "10_missing_hours.sql"),
     Check("missing_days", "error", "Every day of the period has stops",
           "11_missing_days.sql"),

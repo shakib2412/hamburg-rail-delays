@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from hamburg_rail.metrics import group_rates, rank_groups
+from hamburg_rail.metrics import group_rates, month_name, rank_groups
 
 from common import (
     ACCENT,
@@ -12,6 +12,7 @@ from common import (
     GREY_LINE,
     MUTED,
     ON_TIME_HELP,
+    as_percent,
     filtered,
     footer,
     load,
@@ -20,8 +21,10 @@ from common import (
     month_mid,
     page_style,
     pct,
+    percent_column,
     sidebar_filters,
     style,
+    with_month_names,
 )
 
 page_style()
@@ -34,13 +37,12 @@ st.caption(
     "but not ranked. Every rate is shown with its number of stops."
 )
 
+RATES = ["punctuality_rate", "cancellation_rate"]
 RATE_COLUMNS = {
     "punctuality_stops": st.column_config.NumberColumn("Arrivals counted", format="localized"),
-    "punctuality_rate": st.column_config.NumberColumn(
-        "On time", format="percent", help=ON_TIME_HELP
-    ),
-    "cancellation_rate": st.column_config.NumberColumn("Cancelled", format="percent"),
-    "avg_arrival_delay_min": st.column_config.NumberColumn("Avg delay (min)", format="%.2f"),
+    "punctuality_rate": percent_column("On time", help=ON_TIME_HELP),
+    "cancellation_rate": percent_column("Cancelled"),
+    "avg_arrival_delay_min": st.column_config.NumberColumn("Avg delay (min)", format="%.1f"),
     "rank": st.column_config.NumberColumn("Worst rank"),
 }
 
@@ -93,7 +95,7 @@ if view == "Stations":
             ranking_chart(ranked, "station_name", "Arrivals on time by station"), width="stretch"
         )
     st.dataframe(
-        ranked[
+        as_percent(ranked, RATES)[
             [
                 "rank",
                 "station_name",
@@ -126,7 +128,7 @@ elif view == "Lines":
             width="stretch",
         )
     st.dataframe(
-        ranked[
+        as_percent(ranked, RATES)[
             [
                 "rank",
                 "line_id",
@@ -170,6 +172,7 @@ else:
             pad = max((high - low) * 0.1, 0.01)
             yrange = [max(0, low - pad), min(1, high + pad)]
             monthly["x"] = monthly["year_month"].map(month_mid)
+            monthly["month_name"] = monthly["year_month"].map(month_name)
             cols = st.columns(min(len(picked), 2) if len(picked) == 4 else len(picked))
             for i, station_id in enumerate(picked):
                 fig = go.Figure()
@@ -183,7 +186,7 @@ else:
                         name=names[other],
                         line={"color": ACCENT if main else GREY_LINE, "width": 2 if main else 1},
                         marker={"size": 6, "color": ACCENT},
-                        customdata=one[["punctuality_stops", "year_month"]],
+                        customdata=one[["punctuality_stops", "month_name"]],
                         hovertemplate="%{customdata[1]}<br>On time: %{y:.1%}"
                         "<br>Arrivals: %{customdata[0]:,}<extra>%{fullData.name}</extra>",
                     )
@@ -198,7 +201,7 @@ else:
                 "the thin grey lines. All charts use the same y-axis."
             )
             st.dataframe(
-                monthly[
+                with_month_names(as_percent(monthly, RATES))[
                     [
                         "station_name",
                         "year_month",

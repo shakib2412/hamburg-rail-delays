@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from hamburg_rail.metrics import Filters, apply_filters
+from hamburg_rail.metrics import Filters, apply_filters, month_name
 
 AGG_DIR = Path(__file__).resolve().parents[1] / "data" / "aggregates"
 
@@ -138,9 +138,27 @@ def month_axis(fig) -> None:
     """Date x-axis with labels centred on each month. No fixed tick step, so Plotly shows
     every month on a laptop and every second or third month on a phone."""
     fig.update_xaxes(
-        type="date", tickformat="%b %y", ticklabelmode="period", tickangle=0,
+        type="date", tickformat="%b %Y", ticklabelmode="period", tickangle=0,
         title=None, showgrid=False,
     )  # fmt: skip
+
+
+def percent_column(label: str, help: str | None = None):
+    """Table column for a rate, always with one decimal place ('90.6%').
+
+    Use with `as_percent`, which turns the 0-1 rate into a 0-100 number for display.
+    """
+    return st.column_config.NumberColumn(label, format="%.1f%%", help=help)
+
+
+def as_percent(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
+    """Copy of `df` with the rate columns scaled to 0-100, for tables only."""
+    return df.assign(**{c: df[c] * 100 for c in columns if c in df})
+
+
+def with_month_names(df: pd.DataFrame, column: str = "year_month") -> pd.DataFrame:
+    """Copy of `df` with '2026-04' shown as 'Apr 2026'."""
+    return df.assign(**{column: df[column].map(month_name)})
 
 
 def page_style() -> None:
@@ -178,6 +196,7 @@ def footer() -> None:
         "[piebro/deutsche-bahn-data](https://github.com/piebro/deutsche-bahn-data) project, "
         "licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
         "Filtered to Hamburg stations and aggregated for this dashboard. "
-        f"Period {meta['first_month']} to {meta['last_month']}, built {meta['built_at'][:10]}. "
+        f"Period {month_name(meta['first_month'])} to {month_name(meta['last_month'])}, "
+        f"built {pd.Timestamp(meta['built_at']).strftime('%d %b %Y')}. "
         "The data contains no reasons for delays."
     )

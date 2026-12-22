@@ -93,3 +93,36 @@ def test_highlights_follow_the_filter() -> None:
     labels = chart_labels(run("overview", dates=(date(2026, 2, 1), date(2026, 11, 30))), 0)
     assert "<b>86.1%</b>" not in labels
     assert any(text.startswith("<b>") for text in labels)
+
+
+def chart_by_title(at: AppTest, title: str) -> dict:
+    import json
+
+    for chart in at.get("plotly_chart"):
+        spec = json.loads(chart.proto.spec)
+        if (spec["layout"].get("title") or {}).get("text") == title:
+            return spec
+    raise AssertionError(f"no chart titled {title!r}")
+
+
+def test_category_chart_follows_the_filters() -> None:
+    title = "Arrivals on time by train category"
+    everything = [
+        y.split("<br>")[0] for y in chart_by_title(run("overview"), title)["data"][0]["y"]
+    ]
+    assert sorted(everything) == ["Long-distance", "Regional", "S-Bahn"]
+    only_long = chart_by_title(run("overview", categories=["Long-distance"]), title)["data"][0]
+    assert len(only_long["y"]) == 1 and only_long["y"][0].startswith("Long-distance<br>")
+    assert "arrivals" in only_long["y"][0] and only_long["text"][0].endswith("%")
+
+
+def test_bands_use_the_published_missing_hours() -> None:
+    labels = chart_labels(run("overview"), 0)
+    for hours in ("34 h", "30 h", "102 h"):  # Apr, May, Jul 2026 in the dataset README
+        assert hours in labels
+    assert "32 h" not in labels and "78 h" not in labels
+
+
+def test_kpis_say_cancelled_stops_are_not_in_the_on_time_rate() -> None:
+    at = run("overview")
+    assert any("Cancelled stops are not part of the on-time rate" in c.value for c in at.caption)

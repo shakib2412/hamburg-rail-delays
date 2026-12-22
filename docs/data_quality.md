@@ -22,7 +22,7 @@ Run on 2026-12-22 over 2025-12 to 2026-11 (9,776,092 ingested rows, 9,713,626 fa
 | `impossible_time_order` | warning | warn | 21,938 | Actual departure before actual arrival, median gap 3 minutes |
 | `extreme_delays` | warning | warn | 46 | Arrivals over 300 minutes late, maximum 488 |
 | `negative_delays` | warning | warn | 3,706 | Arrivals over 5 minutes early, minimum -611 |
-| `missing_hours` | warning | warn | 186 | Hours with far fewer stops than usual, see below |
+| `missing_hours` | warning | warn | 186 | Hamburg hours with far fewer stops than usual, see below |
 | `missing_days` | error | pass | 0 | Every day has stops |
 | `month_coverage` | error | pass | 0 | All 12 months ingested |
 | `mart_totals` | error | pass | 0 | All marts and dashboard aggregates add up to the fact table |
@@ -44,31 +44,61 @@ dropped by the period filter.
 ## Missing hours
 
 Some hours are missing in the source because the collection job did not run (see the
-[dataset README](https://github.com/piebro/deutsche-bahn-data#missing-data)). Missing hours
-show up as hours with almost no stops.
+[dataset README](https://github.com/piebro/deutsche-bahn-data#missing-data)). Two different
+counts appear in this project:
 
-| Month | Detected here | Reported by the dataset |
+- **Published by the dataset:** hours without a raw API response, counted by the dataset
+  author for all of Germany. The Overview uses this count for its grey bands and in the
+  summary, because it describes the gap itself. It comes from `config/source_missing_hours.csv`,
+  copied by hand from the dataset README.
+- **Hamburg hours with too few stops (this project):** planned hours whose Hamburg stop count is
+  below 20% of the median for the same weekday and hour. Hours whose median is under 30 stops
+  are not judged. This is the `missing_hours` quality check
+  (`sql/quality/00_quality_missing_hours.sql`); it shows how far the gap reached the Hamburg
+  data.
+
+| Month | Published by the dataset | Hamburg hours with too few stops |
 |---|---:|---:|
-| 2025-12 | 0 | 0 |
-| 2026-01 | 0 | 0 |
-| 2026-02 | 7 | 7 |
-| 2026-03 | 10 | 10 |
-| 2026-04 | 32 | 34 |
-| 2026-05 | 31 | 30 |
-| 2026-06 | 8 | 6 |
-| 2026-07 | 78 | 102 |
-| 2026-08 | 5 | 5 |
-| 2026-09 | 0 | 0 |
-| 2026-10 | 1 | 0 |
-| 2026-11 | 14 | 23 |
+| Dec 2025 | 0 | 0 |
+| Jan 2026 | 0 | 0 |
+| Feb 2026 | 7 | 7 |
+| Mar 2026 | 10 | 10 |
+| Apr 2026 | 34 | 32 |
+| May 2026 | 30 | 31 |
+| Jun 2026 | 6 | 8 |
+| Jul 2026 | 102 | 78 |
+| Aug 2026 | 5 | 5 |
+| Sep 2026 | 0 | 0 |
+| Oct 2026 | 0 | 1 |
+| Nov 2026 | 23 | 14 |
 
-Source: `sql/analysis/09_data_trust.sql`. The method is in `docs/decisions.md`. It does not judge
-deep-night hours with fewer than 30 stops in a typical week, which explains most of the gap in
-July and November.
+### Why the counts differ (checked on 22 Dec 2026)
 
-**Effect:** stop counts in these months are too low. Rates are less affected, because the
-missing hours are missing completely, not filled with wrong values. They could still be biased
-if punctuality in the missing hours was different from the rest.
+The counts measure different things, so neither is a mistake in itself. The mistake was that an
+earlier version of the dashboard labelled the Hamburg count "h missing", as if it were the
+published number. What was checked:
+
+1. **The processed files do not show the gaps.** Across all of Germany, every planned hour in
+   April, May and July 2026 has stops (the quietest hour has 85), and every stop has a change
+   time. The `time` column and the change-time columns of `monthly_processed_data` were read
+   for this; the gaps can only be counted from the raw API data, which this project does not
+   download.
+2. **Collection runs are not hourly.** `snapshot_timestamp` in `monthly_processed_data_change`
+   has about 130 distinct hours per month, roughly one run every six hours. One run brings
+   timetable data for several hours, so a skipped run does not always remove the stops of
+   the hours it covers.
+3. **The July nights.** The dataset says most of July's 102 hours are 23:00 to 04:00 between
+   18 and 25 July. Those are 48 hours. In the Hamburg data, 20 of them have too few stops and
+   are flagged, 10 are too quiet to judge (fewer than 30 stops in a usual week, mostly the
+   nights from Sunday to Monday), and 18 look normal because their stops arrived with another
+   run.
+
+Small differences in the other direction (May 31 vs 30, June 8 vs 6, October 1 vs 0) are
+Hamburg hours with few stops that the dataset does not list, for example a local disruption.
+
+**Effect:** stop counts in months with many missing hours are too low. Rates are less
+affected, because missing hours are missing completely, not filled with wrong values. They
+could still be biased if punctuality in the missing hours differed from the rest.
 
 ## Limitations
 

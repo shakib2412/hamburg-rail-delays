@@ -71,32 +71,54 @@ def rank_groups(df: pd.DataFrame, by: str, min_stops: int) -> pd.DataFrame:
     return g.sort_values(["ranked", "punctuality_rate"], ascending=[False, True])
 
 
-def monthly_summary_text(monthly: pd.DataFrame) -> list[str]:
-    """A few plain sentences generated from monthly rates (no LLM involved)."""
+def month_name(year_month: str) -> str:
+    """'2026-04' -> 'Apr 2026', the one month format used in the dashboard."""
+    return pd.Timestamp(f"{year_month}-01").strftime("%b %Y")
+
+
+def _span(months: pd.DataFrame) -> str:
+    """'Sep 2026 to Nov 2026' for the first and last month of a sorted frame."""
+    first, last = months["year_month"].iloc[0], months["year_month"].iloc[-1]
+    return f"{month_name(first)} to {month_name(last)}"
+
+
+def _month_note(row: pd.Series, many_missing: int | None) -> str:
+    """'(702,369 stops)', plus a warning when the source misses many hours that month."""
+    note = f"{int(row['punctuality_stops']):,} stops"
+    hours = row.get("missing_hours", 0)
+    if many_missing is not None and pd.notna(hours) and hours >= many_missing:
+        note += f"; {int(hours)} hours of source data missing"
+    return f"({note})"
+
+
+def monthly_summary_text(monthly: pd.DataFrame, many_missing: int | None = None) -> list[str]:
+    """A few plain sentences generated from monthly rates (no LLM involved).
+
+    With `many_missing`, the best and the weakest month say so when the source misses at least
+    that many hours in them (needs a `missing_hours` column).
+    """
     m = monthly.dropna(subset=["punctuality_rate"]).sort_values("year_month")
     if m.empty:
         return []
     best = m.loc[m["punctuality_rate"].idxmax()]
     worst = m.loc[m["punctuality_rate"].idxmin()]
     lines = [
-        f"Best month: {best['year_month']} with {best['punctuality_rate']:.1%} of arrivals "
-        f"on time ({int(best['punctuality_stops']):,} stops).",
-        f"Weakest month: {worst['year_month']} with {worst['punctuality_rate']:.1%} "
-        f"({int(worst['punctuality_stops']):,} stops).",
+        f"Best month: {month_name(best['year_month'])} with {best['punctuality_rate']:.1%} of "
+        f"arrivals on time {_month_note(best, many_missing)}.",
+        f"Weakest month: {month_name(worst['year_month'])} with "
+        f"{worst['punctuality_rate']:.1%} {_month_note(worst, many_missing)}.",
     ]
     if len(m) >= 6:
         first, last = m.head(3), m.tail(3)
         first_rate = first["on_time_stops"].sum() / first["punctuality_stops"].sum()
         last_rate = last["on_time_stops"].sum() / last["punctuality_stops"].sum()
-        change = 100 * (last_rate - first_rate)
-        direction = "higher" if change > 0 else "lower"
         lines.append(
-            f"The last three months ({last_rate:.1%}) are {abs(change):.1f} percentage points "
-            f"{direction} than the first three ({first_rate:.1%})."
+            f"{_span(last)}: {last_rate:.1%} on time; {_span(first)}: {first_rate:.1%}. These are "
+            "different seasons, so the difference is not proof of a trend."
         )
     top_cancel = m.loc[m["cancellation_rate"].idxmax()]
     lines.append(
-        f"Most cancellations: {top_cancel['year_month']}, {top_cancel['cancellation_rate']:.1%} "
-        f"of planned stops."
+        f"Most cancellations: {month_name(top_cancel['year_month'])}, "
+        f"{top_cancel['cancellation_rate']:.1%} of planned stops."
     )
     return lines

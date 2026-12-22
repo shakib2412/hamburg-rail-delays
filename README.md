@@ -25,8 +25,8 @@ the commands below.
 
 1. **90.6% of arrivals were on time** (under 6 minutes late; 7,956,994 of 8,785,004 arrivals),
    and 3.6% of planned stops were cancelled. January 2026 was the weakest month: 86.1% on time
-   and 13.2% of stops cancelled. The last three months (88.6%) were 1.2 percentage points worse
-   than the first three (89.8%).
+   and 13.2% of stops cancelled. Cancelled stops are not part of the on-time rate; they have
+   their own rate.
 2. **The big stations do worst.** Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) rank
    lowest among the stations. Long-distance trains are far less punctual at Hamburg stations
    than the S-Bahn: ICE arrivals were on time 55.7% of the time, S-Bahn line S3 88.4% and S2
@@ -148,12 +148,14 @@ All error checks pass on the real data. The warnings, explained in
 | Departure before arrival | 21,938 | does not affect arrival delay |
 | Arrivals over 300 minutes late | 46 | kept, maximum 488 |
 | Arrivals over 5 minutes early | 3,706 | most likely source errors, 0.04% of arrivals |
-| Hours with far fewer stops than usual | 186 | collection gaps in the source |
+| Hamburg hours with far fewer stops than usual | 186 | collection gaps in the source |
 
 Limitations:
 
-- **Missing hours.** The source misses some hours, most of them in July 2026 (78 detected
-  here, 102 reported by the dataset). Stop counts in those months are too low.
+- **Missing hours.** The dataset misses some hours, most of them in July 2026 (102 hours,
+  as published by the dataset author). Stop counts in those months are too low. This project's
+  own check finds 78 Hamburg hours with too few stops in July; the two counts measure
+  different things, see [docs/data_quality.md](docs/data_quality.md).
 - **Hamburg stations only.** A train counts once at every Hamburg station it stops at, so
   S-Bahn lines dominate the totals.
 - **Not the official figure.** Deutsche Bahn counts whole train runs of DB trains; this

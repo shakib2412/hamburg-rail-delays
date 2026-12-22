@@ -7,11 +7,13 @@ from hamburg_rail.metrics import group_rates
 
 from common import (
     SEQUENTIAL,
+    as_percent,
     filtered,
     footer,
     metadata,
     page_style,
     pct,
+    percent_column,
     sidebar_filters,
     style,
 )
@@ -91,7 +93,8 @@ if not worst.empty:
     st.caption("The chart shows the value of the first slot in this list.")
 
 with st.expander("Table view"):
-    table = cells.assign(weekday=cells["iso_weekday"].map(lambda d: WEEKDAYS[int(d) - 1]))
+    table = as_percent(cells, ["punctuality_rate", "cancellation_rate"])
+    table = table.assign(weekday=table["iso_weekday"].map(lambda d: WEEKDAYS[int(d) - 1]))
     st.dataframe(
         table[
             [
@@ -109,10 +112,10 @@ with st.expander("Table view"):
             "weekday": "Weekday",
             "planned_hour": "Hour",
             base: st.column_config.NumberColumn("Stops", format="localized"),
-            "punctuality_rate": st.column_config.NumberColumn("On time", format="percent"),
-            "cancellation_rate": st.column_config.NumberColumn("Cancelled", format="percent"),
+            "punctuality_rate": percent_column("On time"),
+            "cancellation_rate": percent_column("Cancelled"),
             "avg_arrival_delay_min": st.column_config.NumberColumn(
-                "Avg delay (min)", format="%.2f"
+                "Avg delay (min)", format="%.1f"
             ),
         },
     )

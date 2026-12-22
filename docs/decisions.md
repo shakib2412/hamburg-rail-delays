@@ -75,8 +75,9 @@ Short records of important choices. Newest at the bottom.
   real-time times). The check compares each hour with the median of the same weekday and hour
   and flags it below 20%. Hours whose median is under 30 stops (deep night) are not judged.
 - Result per month is close to the dataset README (for example February 7 = 7, March 10 = 10,
-  August 5 = 5). It finds fewer in July (78 vs 102) and November (14 vs 23), because most of
-  those gaps are night hours that the check does not judge.
+  August 5 = 5). It finds fewer in July (78 vs 102) and November (14 vs 23). The reason
+  given here first, that most of those gaps are unjudged night hours, was only partly right;
+  see "Two counts of missing hours" below.
 
 ## 2026-12-22: Train types and lines
 
@@ -112,3 +113,19 @@ Short records of important choices. Newest at the bottom.
   a hidden tab were drawn with zero width and stayed blank after the tab was opened.
 - On a phone the four key figures sit in a 2 x 2 grid and the summary comes after the main
   chart, so the chart starts on the first screen.
+
+## 2026-12-22: Two counts of missing hours
+
+- The dashboard showed this project's Hamburg count (32, 31, 78 hours for April, May, July)
+  as "h missing", while the dataset publishes 34, 30 and 102. A check of the source files
+  showed the two count different things: the dataset counts hours without a raw API response
+  for all of Germany; this project counts Hamburg hours with too few stops. In the July nights
+  that the dataset names, 18 of 48 hours look normal in Hamburg because their timetable came
+  with another collection run, and only 10 are too quiet to judge. Details and numbers are in
+  `docs/data_quality.md`.
+- The Overview now uses the published count for its grey bands and the summary. The Hamburg
+  count stays a quality check, renamed "Hamburg hours with far fewer stops than usual".
+- The summary no longer presents "last three vs first three months" as a change: those are
+  different seasons, so it says the difference is not proof of a trend.
+- Months are written one way everywhere in the dashboard ("Apr 2026"), and rates and delays
+  have one decimal place.
