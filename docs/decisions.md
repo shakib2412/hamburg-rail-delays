@@ -13,8 +13,8 @@ Short records of important choices. Newest at the bottom.
 - Only stations inside the city limits of Hamburg (Freie und Hansestadt Hamburg) count.
   Stations in the wider HVV area outside the city (for example Pinneberg, Ahrensburg,
   Buxtehude) are excluded.
-- Reason: a clear, checkable boundary that is easy to explain. The reviewed list will live in
-  `config/` as a CSV.
+- Reason: the city boundary is clear and easy to check. The reviewed list is
+  `config/stations.csv`.
 
 ## 2026-12-22: Raw file size differs from the brief
 
@@ -35,7 +35,7 @@ Short records of important choices. Newest at the bottom.
 - Started from every station whose `station_name` or `xml_station_name` contains "Hamburg"
   (61 EVA numbers, the same in all 12 months). `station_name` often lacks the word
   ("Barmbek"), `xml_station_name` has it ("Hamburg-Barmbek").
-- Searched nearby names without "Hamburg" as well. Two traps were found and excluded:
+- A second search for nearby names without "Hamburg" found two traps, both excluded:
   `Harburg (Schwab)` is Harburg in Bavaria and `Großburgwedel` is near Hannover.
 - Excluded `Hamburg-Wandsbek` (EVA 08002560): 9 rows in 12 months and once named
   "Betriebsstelle nicht bekannt", so it is an operational point, not a passenger stop.

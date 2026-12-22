@@ -49,7 +49,7 @@ cancellation_rate = cancelled stops / stops in the cancellation base
 
 The cancellation base is every planned passenger rail stop: `is_rail` and not an additional stop.
 
-A stop counts as **cancelled** when its arrival **or** its departure is cancelled. A passenger who
+A stop counts as cancelled when its arrival **or** its departure is cancelled. A passenger who
 wanted to board or leave the train at that station was affected either way.
 
 The fact table also has `is_fully_cancelled`: every event the stop had planned is cancelled

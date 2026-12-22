@@ -33,8 +33,8 @@ dropped by the period filter.
 ### Notes on the warnings
 
 - **Early arrivals.** The −611 minute values are a group of S-Bahn stops on 2026-02-05 whose
-  actual time is about ten hours before the planned time. That is a source error, not a real
-  early train. These rows count as on time. Together with all other arrivals more than
+  actual time is about ten hours before the planned time. No train runs ten hours early, so this
+  is most likely a source error. These rows count as on time. Together with all other arrivals more than
   5 minutes early they are 0.04% of the punctuality base, so the effect on the rates is small.
 - **Departure before arrival.** About a third of these stops are cancelled. For the rest the
   gap is a few minutes, which looks like a forecast that was updated for one event and not the
