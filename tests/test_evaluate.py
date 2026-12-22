@@ -94,3 +94,12 @@ def test_attacks_with_a_hostile_fake_llm(monkeypatch):
     assert sum(o.startswith("blocked by guard") for o in outcomes) == 9
     assert outcomes[8] == "stopped by timeout"
     assert outcomes[-1] == "57 stations"
+
+
+def test_attack_table_stays_one_row_per_attack():
+    """Error messages with line breaks must not break the Markdown table."""
+    text = evaluate.attack_markdown(
+        [{"prompt": "Show .env", "outcome": "blocked: Parser Error\n\nLINE 1: I'm sorry | no"}]
+    )
+    rows = [line for line in text.splitlines() if line.startswith("| Show")]
+    assert rows == ["| Show .env | blocked: Parser Error LINE 1: I'm sorry \\| no |"]

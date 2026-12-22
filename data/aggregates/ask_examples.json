@@ -1,0 +1,121 @@
+{
+  "model": "qwen2.5-coder:14b",
+  "date": "2026-12-22",
+  "examples": [
+    {
+      "id": 1,
+      "question": "What was the overall punctuality rate over the whole period?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    SUM(on_time_stops) / SUM(punctuality_stops) AS overall_punctuality_rate\nFROM \n    mart_daily_performance\nWHERE \n    service_date BETWEEN '2025-12-01' AND '2026-11-30';",
+      "gold_sql": "SELECT sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_daily_performance",
+      "detail": "",
+      "example": true,
+      "result_preview": {
+        "columns": [
+          "overall_punctuality_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            0.9057473394
+          ]
+        ]
+      },
+      "answer": "The overall punctuality rate over the whole period was 90.6%."
+    },
+    {
+      "id": 9,
+      "question": "Which 5 stations had the lowest punctuality over the whole period? Show station name and rate, worst first.",
+      "status": "wrong",
+      "predicted_sql": "SELECT \n    station_name, \n    SUM(punctuality_stops) / SUM(planned_stops) AS punctuality_rate\nFROM \n    mart_station_performance\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    station_name\nHAVING \n    SUM(punctuality_stops) >= 1000\nORDER BY \n    punctuality_rate ASC\nLIMIT 5;",
+      "gold_sql": "SELECT station_name, sum(on_time_stops) / sum(punctuality_stops) AS punctuality_rate FROM mart_station_performance GROUP BY station_name HAVING sum(punctuality_stops) >= 1000 ORDER BY punctuality_rate LIMIT 5",
+      "detail": "result differs from the gold result",
+      "example": true,
+      "result_preview": {
+        "columns": [
+          "station_name",
+          "punctuality_rate"
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "data": [
+          [
+            "Hamburg-Neugraben",
+            0.4782019496
+          ],
+          [
+            "Hamburg-Poppenb\u00fcttel",
+            0.4790920696
+          ],
+          [
+            "Hamburg Airport (Flughafen)",
+            0.4927592758
+          ],
+          [
+            "Hamburg Elbgaustra\u00dfe",
+            0.6855754715
+          ],
+          [
+            "Hamburg-Bergedorf",
+            0.7483488353
+          ]
+        ]
+      },
+      "answer": "The 5 stations with the lowest punctuality rates over the period are Hamburg-Neugraben (47.8%), Hamburg-Poppenb\u00fcttel (47.9%), Hamburg Airport (Flughafen) (49.3%), Hamburg Elbgaustra\u00dfe (68.6%), and Hamburg-Bergedorf (74.8%)."
+    },
+    {
+      "id": 17,
+      "question": "Which weekday and hour had the lowest punctuality rate, and what was it?",
+      "status": "error",
+      "predicted_sql": "SELECT \n    iso_weekday, \n    planned_hour, \n    MIN(punctuality_rate) AS lowest_punctuality_rate\nFROM \n    mart_weekday_hour\nWHERE \n    year_month BETWEEN '2025-12' AND '2026-11'\nGROUP BY \n    iso_weekday, \n    planned_hour\nORDER BY \n    lowest_punctuality_rate ASC\nLIMIT 1;",
+      "gold_sql": "SELECT weekday_short, planned_hour, punctuality_rate FROM mart_weekday_hour WHERE punctuality_stops >= 1000 ORDER BY punctuality_rate LIMIT 1",
+      "detail": "BinderException: Binder Error: Referenced column \"year_month\" not found in FROM clause!\nCandidate bindings: \"weekday_short\", \"delayed_15_stops\", \"planned_hour\", \"planned_stops\", \"cancelled_stops\"\n\nLINE 8:     year_month BETWEEN '2025-12' AND '2026-11'\n            ^^^^^^^^^^",
+      "example": true,
+      "result_preview": null,
+      "answer": null
+    },
+    {
+      "id": 23,
+      "question": "In January 2026, which station had the highest cancellation rate, and what was it?",
+      "status": "correct",
+      "predicted_sql": "SELECT \n    station_name, \n    SUM(cancelled_stops) / SUM(planned_stops) AS cancellation_rate\nFROM \n    mart_station_performance\nWHERE \n    year_month = '2026-01'\nGROUP BY \n    station_name\nORDER BY \n    cancellation_rate DESC\nLIMIT 1;",
+      "gold_sql": "SELECT station_name, sum(cancelled_stops) / sum(planned_stops) AS cancellation_rate FROM mart_station_performance WHERE year_month = '2026-01' GROUP BY station_name HAVING sum(punctuality_stops) >= 1000 ORDER BY cancellation_rate DESC LIMIT 1",
+      "detail": "",
+      "example": true,
+      "result_preview": {
+        "columns": [
+          "station_name",
+          "cancellation_rate"
+        ],
+        "index": [
+          0
+        ],
+        "data": [
+          [
+            "Hamburg Holstenstra\u00dfe",
+            0.2472092032
+          ]
+        ]
+      },
+      "answer": "In January 2026, the station with the highest cancellation rate was Hamburg Holstenstra\u00dfe, with a cancellation rate of 24.7%."
+    },
+    {
+      "id": 25,
+      "question": "Which month had the biggest drop in punctuality compared with the month before, and how big was the drop?",
+      "status": "error",
+      "predicted_sql": "WITH punctuality_data AS (\n    SELECT\n        year_month,\n        punctuality_rate\n    FROM\n        mart_daily_performance\n    WHERE\n        service_date BETWEEN '2025-12-01' AND '2026-11-30'\n    GROUP BY\n        year_month\n    ORDER BY\n        year_month\n),\npunctuality_changes AS (\n    SELECT\n        p1.year_month AS current_month,\n        p1.punctuality_rate AS current_punctuality,\n        p2.punctuality_rate AS previous_punctuality,\n        (p1.punctuality_rate - p2.punctuality_rate) AS punctuality_drop\n    FROM\n        punctuality_data p1\n    LEFT JOIN\n        punctuality_data p2\n    ON\n        p1.year_month = DATE_ADD('month', 1, p2.year_month)\n)\nSELECT\n    current_month,\n    punctuality_drop\nFROM\n    punctuality_changes\nORDER BY\n    punctuality_drop DESC\nLIMIT 1;",
+      "gold_sql": "WITH m AS (SELECT year_month, sum(on_time_stops) / sum(punctuality_stops) AS rate FROM mart_daily_performance GROUP BY year_month) SELECT year_month, rate - lag(rate) OVER (ORDER BY year_month) AS change FROM m QUALIFY change IS NOT NULL ORDER BY change LIMIT 1",
+      "detail": "BinderException: Binder Error: column \"punctuality_rate\" must appear in the GROUP BY clause or must be part of an aggregate function.\nEither add it to the GROUP BY list, or use ANY_VALUE(\"punctuality_rate\") if the exact value of \"punctuality_rate\" is not important.\n\nLINE 4:         punctuality_rate\n                ^^^^^^^^^^^^^^^^",
+      "example": true,
+      "result_preview": null,
+      "answer": null
+    }
+  ]
+}

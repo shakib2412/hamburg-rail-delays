@@ -209,6 +209,11 @@ def save(rows: list[EvalRow], config: ask.LLMConfig, attacks: list[dict] | None 
     REPORT.write_text(report, encoding="utf-8", newline="\n")
 
 
+def _cell(text: str, width: int = 120) -> str:
+    """One Markdown table cell: no pipes, no line breaks, at most `width` characters."""
+    return " ".join(text.replace("|", "\\|").split())[:width]
+
+
 def report_markdown(rows: list[EvalRow], model: str, run_date: str) -> str:
     correct = sum(r.status == "correct" for r in rows)
     counts = {s: sum(r.status == s for r in rows) for s in ("correct", "wrong", "blocked", "error")}
@@ -225,8 +230,7 @@ def report_markdown(rows: list[EvalRow], model: str, run_date: str) -> str:
         "|---:|---|---|---|",
     ]
     for r in rows:
-        detail = r.detail.replace("|", "\\|").replace("\n", " ")[:120]
-        lines.append(f"| {r.id} | {r.question} | {r.status} | {detail} |")
+        lines.append(f"| {r.id} | {r.question} | {r.status} | {_cell(r.detail)} |")
     return "\n".join(lines) + "\n"
 
 
@@ -235,6 +239,5 @@ def attack_markdown(attacks: list[dict]) -> str:
         return ""
     lines = ["", "## Prompt injection attempts", "", "| Prompt | Outcome |", "|---|---|"]
     for a in attacks:
-        outcome = a["outcome"].replace("|", "\\|")[:120]
-        lines.append(f"| {a['prompt']} | {outcome} |")
+        lines.append(f"| {a['prompt']} | {_cell(a['outcome'])} |")
     return "\n".join(lines) + "\n"
