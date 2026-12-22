@@ -16,9 +16,10 @@ WITH typed AS (
         s.id AS stop_id,
         m.station_id,
         s.eva,
-        coalesce(tt.train_type, upper(s.train_type)) AS train_type,
+        -- A missing train type becomes UNKNOWN: kept and reported, but not counted as rail.
+        coalesce(tt.train_type, upper(s.train_type), 'UNKNOWN') AS train_type,
         coalesce(tt.train_category, 'Other') AS train_category,
-        coalesce(tt.is_rail, TRUE) AS is_rail,
+        CASE WHEN s.train_type IS NULL THEN FALSE ELSE coalesce(tt.is_rail, TRUE) END AS is_rail,
         s.train_number,
         -- Upper-case and trim; an empty string means no line.
         nullif(upper(replace(trim(s.line_number), ' ', '')), '') AS line_number,

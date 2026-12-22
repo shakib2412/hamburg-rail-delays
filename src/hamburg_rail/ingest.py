@@ -14,6 +14,7 @@ import logging
 import os
 import shutil
 import time
+import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -152,7 +153,12 @@ def ingest_month(settings: Settings, month: str, evas: list[str]) -> MonthResult
     else:
         raw_file = settings.raw_dir / f"data-{month}.parquet"
         log.info("%s falling back to download: %s", month, url)
-        download(url, raw_file)
+        try:
+            download(url, raw_file)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise FileNotFoundError(f"{month} is not published yet: {url}") from error
+            raise
         try:
             rows_read, rows_kept = filter_month(con, raw_file.as_posix(), evas, out_dir, month)
         finally:
@@ -187,6 +193,7 @@ def run_ingest(settings: Settings, force: bool = False) -> list[MonthResult]:
     """Ingest every configured month. Skips months that are already up to date."""
     evas = included_evas(settings.stations_csv)
     list_hash = station_list_hash(evas)
+    settings.interim_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = settings.interim_dir / "manifest.json"
     manifest = load_manifest(manifest_path)
     results = []
@@ -201,7 +208,7 @@ def run_ingest(settings: Settings, force: bool = False) -> list[MonthResult]:
             month,
             f"{result.rows_read:,}",
             f"{result.rows_kept:,}",
-            100 * result.rows_kept / result.rows_read,
+            100 * result.rows_kept / max(result.rows_read, 1),
             result.source,
             result.seconds,
         )
