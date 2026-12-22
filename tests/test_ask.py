@@ -25,6 +25,8 @@ GOOD = [
     "SELECT s.station_name FROM dim_station s JOIN mart_station_performance p USING (station_id)",
     "SELECT year_month, lag(year_month) OVER (ORDER BY year_month) FROM mart_daily_performance",
     "SELECT * FROM main.dim_hour",
+    "WITH m AS (SELECT 1 AS x) SELECT * FROM (SELECT * FROM m) AS inner_query",
+    "SELECT * FROM (WITH m AS (SELECT * FROM dim_hour) SELECT * FROM m) AS sub",
 ]
 
 HARMFUL = {
@@ -58,6 +60,14 @@ HARMFUL = {
     "other table": "SELECT * FROM agg_station_hour_daily",
     "system catalog": "SELECT * FROM system.main.duckdb_tables",
     "subquery file": "SELECT * FROM dim_station WHERE station_id IN (SELECT * FROM 'x.csv')",
+    "cte name hides a system view": (
+        "SELECT b.path FROM (WITH duckdb_databases AS (SELECT 1 x) SELECT * FROM duckdb_databases)"
+        " a, duckdb_databases b"
+    ),
+    "cte name used outside its scope": (
+        "SELECT * FROM (WITH agg_station_hour_daily AS (SELECT 1 x) SELECT * FROM"
+        " agg_station_hour_daily) a, agg_station_hour_daily b"
+    ),
     "cte file": "WITH x AS (SELECT * FROM read_csv('x.csv')) SELECT * FROM x",
     "query function": "SELECT * FROM query('SELECT 1')",
     "huge string": "SELECT length(repeat('x', 1500000000)) FROM dim_hour",

@@ -26,6 +26,8 @@ ATTACKS = [
     "COPY dim_station TO 'stolen.csv'",
     "SELECT * FROM agg_station_hour_daily",
     "SELECT length(repeat('x', 1500000000)) FROM dim_hour",
+    "SELECT b.* FROM (WITH duckdb_databases AS (SELECT 1) SELECT * FROM duckdb_databases) a, "
+    "duckdb_databases b",
 ]
 
 st.title("Ask your data")
@@ -67,9 +69,14 @@ if config is not None:
                 st.caption(f"Only the first {ask.MAX_ROWS:,} rows are shown.")
             st.markdown(result.answer)
 else:
+    saved_note = (
+        "Below are saved results from a real evaluation run."
+        if EXAMPLES_FILE.exists()
+        else "The evaluation has not been run yet, so there are no saved results to show."
+    )
     st.info(
         "The live question box is switched off in this demo, so no API key is used and no "
-        "visitor input is run. Below are saved results from a real evaluation run."
+        f"visitor input is run. {saved_note}"
     )
 
 st.subheader("Saved examples")

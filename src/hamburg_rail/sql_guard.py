@@ -7,7 +7,6 @@ read-only database with external access switched off, and it has a row limit and
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 
 import duckdb
 
@@ -77,39 +76,30 @@ def _parse_tree(query: str) -> dict:
     return tree
 
 
-def _walk(node: object) -> Iterator[dict]:
-    if isinstance(node, dict):
-        yield node
-        for value in node.values():
-            yield from _walk(value)
-    elif isinstance(node, list):
+def _check_tree(node: object, ctes: frozenset[str] = frozenset()) -> None:
+    """Walk the parse tree; a CTE name counts only inside the query that defines it."""
+    if isinstance(node, list):
         for item in node:
-            yield from _walk(item)
-
-
-def _cte_names(tree: dict) -> set[str]:
-    names = set()
-    for node in _walk(tree):
-        cte_map = node.get("cte_map")
-        if isinstance(cte_map, dict):
-            names.update(entry["key"].lower() for entry in cte_map.get("map", []))
-    return names
-
-
-def _check_tree(tree: dict) -> None:
-    ctes = _cte_names(tree)
-    for node in _walk(tree):
-        node_type = node.get("type")
-        if node_type == "TABLE_FUNCTION":
-            raise UnsafeQueryError("Table functions such as read_csv are not allowed.")
-        if node_type == "BASE_TABLE":
-            _check_table(node, ctes)
-        if node.get("class") == "FUNCTION":
-            name = str(node.get("function_name", "")).lower()
-            if name in BLOCKED_FUNCTIONS or name.startswith(BLOCKED_PREFIXES):
-                raise UnsafeQueryError(f"The function {name} is not allowed.")
-        if node.get("class") == "CONSTANT":
-            _check_constant(node)
+            _check_tree(item, ctes)
+        return
+    if not isinstance(node, dict):
+        return
+    cte_map = node.get("cte_map")
+    if isinstance(cte_map, dict):
+        ctes = ctes | {entry["key"].lower() for entry in cte_map.get("map", [])}
+    node_type = node.get("type")
+    if node_type == "TABLE_FUNCTION":
+        raise UnsafeQueryError("Table functions such as read_csv are not allowed.")
+    if node_type == "BASE_TABLE":
+        _check_table(node, ctes)
+    if node.get("class") == "FUNCTION":
+        name = str(node.get("function_name", "")).lower()
+        if name in BLOCKED_FUNCTIONS or name.startswith(BLOCKED_PREFIXES):
+            raise UnsafeQueryError(f"The function {name} is not allowed.")
+    if node.get("class") == "CONSTANT":
+        _check_constant(node)
+    for value in node.values():
+        _check_tree(value, ctes)
 
 
 def _check_constant(node: dict) -> None:
@@ -124,7 +114,7 @@ def _check_constant(node: dict) -> None:
         raise UnsafeQueryError(f"Numbers above {MAX_NUMBER:,} are not allowed.")
 
 
-def _check_table(node: dict, ctes: set[str]) -> None:
+def _check_table(node: dict, ctes: frozenset[str]) -> None:
     name = str(node.get("table_name", "")).lower()
     schema = str(node.get("schema_name", "")).lower()
     catalog = str(node.get("catalog_name", "")).lower()
