@@ -12,13 +12,24 @@ from hamburg_rail.metrics import Filters, apply_filters
 
 AGG_DIR = Path(__file__).resolve().parents[1] / "data" / "aggregates"
 
-# Validated categorical order (blue, orange, aqua) and a one-hue blue ramp for magnitudes.
-# Checked with the dataviz palette validator: all pairs pass colour-blind separation.
-CATEGORY_COLORS = {"S-Bahn": "#257de0", "Regional": "#f47230", "Long-distance": "#00b894"}
-CATEGORY_ORDER = list(CATEGORY_COLORS)
-MAIN_COLOR = "#257de0"
-SECOND_COLOR = "#f47230"
-SEQUENTIAL_BLUE = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+# Design rules: white, greys and one accent. No category colours: the accent marks the one
+# thing that matters in a chart (computed from the data), everything else is grey.
+# Contrast on white, measured: ACCENT 8.66:1, INK 15.80:1, SECONDARY 7.85:1, MUTED 5.80:1,
+# GREY_LINE 3.43:1 (lines only, above the 3:1 rule for graphics). GRID is decoration.
+ACCENT = "#1F4E79"
+INK = "#1F2328"
+SECONDARY = "#4B5260"
+MUTED = "#5F6670"
+GREY_LINE = "#858B94"
+GREY_FILL = "#C5CAD1"
+GRID = "#E3E6EA"
+BAND = "#F0F2F4"  # background band for months with missing data; MUTED text on it 5.2:1
+CATEGORY_ORDER = ["S-Bahn", "Regional", "Long-distance"]
+# One-hue ramp from light grey to the accent, for magnitudes (heatmap).
+SEQUENTIAL = ["#EEF1F4", "#C9D3DE", "#9DB0C5", "#6F8CAA", "#466B90", "#1F4E79"]
+# Months with at least this many missing source hours are marked in the monthly charts.
+MANY_MISSING_HOURS = 24
+FONT = "Source Sans, sans-serif"
 
 ON_TIME_HELP = (
     "Share of arrivals less than 6 minutes after the planned arrival time "
@@ -99,6 +110,59 @@ def filtered(name: str, f: Filters) -> pd.DataFrame:
         footer()
         st.stop()
     return df
+
+
+def style(fig, height: int, title: str | None = None):
+    """Shared chart look: quiet grid, muted labels, no legend unless asked."""
+    fig.update_layout(
+        height=height,
+        title={"text": title, "font": {"size": 16, "color": INK}} if title else None,
+        font={"family": FONT, "color": SECONDARY, "size": 13},
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        margin={"l": 8, "r": 16, "t": 48 if title else 8, "b": 8},
+        hoverlabel={"bgcolor": "white", "bordercolor": GRID, "font": {"color": INK}},
+        showlegend=False,
+    )
+    fig.update_xaxes(gridcolor=GRID, linecolor=GRID, tickfont={"color": MUTED}, zeroline=False)
+    fig.update_yaxes(gridcolor=GRID, linecolor=GRID, tickfont={"color": MUTED}, zeroline=False)
+    return fig
+
+
+def month_mid(year_month: str) -> pd.Timestamp:
+    """Middle of the month, so a monthly point sits under its centred month label."""
+    return pd.Timestamp(f"{year_month}-01") + pd.Timedelta(days=14)
+
+
+def month_axis(fig) -> None:
+    """Date x-axis with labels centred on each month. No fixed tick step, so Plotly shows
+    every month on a laptop and every second or third month on a phone."""
+    fig.update_xaxes(
+        type="date", tickformat="%b %y", ticklabelmode="period", tickangle=0,
+        title=None, showgrid=False,
+    )  # fmt: skip
+
+
+def page_style() -> None:
+    """Small CSS: tabular figures, and a 2 x 2 KPI grid on phones instead of 4 stacked cards."""
+    st.html(
+        """<style>
+        [data-testid="stMetricValue"], [data-testid="stDataFrame"], .tabular
+            { font-variant-numeric: tabular-nums; }
+        @media (max-width: 640px) {
+          [data-testid="stMainBlockContainer"] { padding-top: 3.5rem !important; }
+          h1 { font-size: 1.5rem !important; line-height: 1.2 !important; padding-bottom: 4px; }
+          .st-key-kpis [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: 8px; }
+          .st-key-kpis [data-testid="stColumn"] {
+            flex: 1 1 calc(50% - 4px) !important; min-width: calc(50% - 4px) !important; }
+          .st-key-kpis [data-testid="stMetric"] { padding: 8px 12px; }
+          .st-key-kpis [data-testid="stMetricValue"] { font-size: 1.375rem; }
+          .st-key-kpis [data-testid="stMetricLabel"] { margin-bottom: 0; }
+          .st-key-summary h3 { padding-top: 0; }
+          .st-key-summary li { margin-bottom: 0; font-size: 0.9375rem; line-height: 1.4; }
+        }
+        </style>"""
+    )
 
 
 def pct(value: float) -> str:

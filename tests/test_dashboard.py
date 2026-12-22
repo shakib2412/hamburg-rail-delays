@@ -71,3 +71,25 @@ def test_ask_page_runs_no_input_without_llm(monkeypatch) -> None:
     assert len(at.text_input) == 0  # nothing a visitor types can reach the database
     verdicts = at.dataframe[-1].value["Result"].tolist()
     assert verdicts and "allowed" not in verdicts
+
+
+@pytest.mark.parametrize("view", ["Stations", "Lines", "Compare stations"])
+def test_every_stations_view_runs(view: str) -> None:
+    at = run("stations_lines", view=view, dates=(date(2026, 3, 1), date(2026, 5, 31)))
+    assert not at.exception, at.exception
+
+
+def chart_labels(at: AppTest, index: int) -> list[str]:
+    import json
+
+    spec = json.loads(at.get("plotly_chart")[index].proto.spec)
+    return [a["text"] for a in spec["layout"].get("annotations", [])]
+
+
+def test_highlights_follow_the_filter() -> None:
+    # Over all twelve months the weakest month is January 2026 (86.1 %).
+    assert "<b>86.1%</b>" in chart_labels(run("overview"), 0)
+    # Without January the label must move to another month, not stay hard-coded.
+    labels = chart_labels(run("overview", dates=(date(2026, 2, 1), date(2026, 11, 30))), 0)
+    assert "<b>86.1%</b>" not in labels
+    assert any(text.startswith("<b>") for text in labels)

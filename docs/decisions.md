@@ -95,3 +95,20 @@ Short records of important choices. Newest at the bottom.
   `BIGINT`, and a test checks the exported types.
 - Settings reach SQL through `SET VARIABLE` and `getvariable()`, so the `.sql` files have no
   Python string formatting.
+
+## 2026-12-22: Dashboard look
+
+- White, greys and one accent (`#1F4E79`). The accent marks one thing per chart: the main
+  series, or the weakest month, station or slot. Those highlights are computed from the
+  filtered data, and a test checks that the label moves when the filter excludes January.
+- No category colours and no emoji. Status in the quality table is a word (Pass, Warning,
+  Failed).
+- Text colours have at least 4.5:1 contrast on white; thin grey lines have 3.4:1.
+- Months with 24 or more missing source hours get a grey band and the number of hours in the
+  monthly charts, so a low stop count is not misread.
+- The station comparison uses one small chart per station with the same y-axis. One chart
+  with three grey line styles was hard to read, and its end labels overlapped.
+- The stations page uses a segmented control instead of tabs. Charts placed in columns inside
+  a hidden tab were drawn with zero width and stayed blank after the tab was opened.
+- On a phone the four key figures sit in a 2 x 2 grid and the summary comes after the main
+  chart, so the chart starts on the first screen.

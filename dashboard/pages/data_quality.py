@@ -3,11 +3,24 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from common import MAIN_COLOR, SECOND_COLOR, footer, load, metadata, monthly_summary
+from common import (
+    ACCENT,
+    GREY_FILL,
+    MUTED,
+    footer,
+    load,
+    metadata,
+    month_axis,
+    month_mid,
+    monthly_summary,
+    page_style,
+    style,
+)
 
-# Icon plus word, so the status never depends on colour alone.
-STATUS_LABEL = {"pass": "✅ Pass", "warn": "⚠️ Warning", "fail": "❌ Failed"}
+# Words, not colours or emoji, carry the status.
+STATUS_LABEL = {"pass": "Pass", "warn": "Warning", "fail": "Failed"}
 
+page_style()
 st.title("How much can I trust the data?")
 meta = metadata()
 st.markdown(
@@ -27,8 +40,8 @@ st.dataframe(
         "check_id": "Check",
         "severity": "Severity",
         "failing_rows": st.column_config.NumberColumn("Rows", format="localized"),
-        "description": "What it checks",
-        "details": "Details",
+        "description": st.column_config.TextColumn("What it checks", width="medium"),
+        "details": st.column_config.TextColumn("Details", width="large"),
     },
 )
 
@@ -43,35 +56,35 @@ missing = load("quality_missing_hours")
 summary = monthly_summary()
 fig = go.Figure()
 fig.add_bar(
-    x=summary["month"],
+    x=summary["month"].map(month_mid),
     y=summary["detected_missing_hours"],
     name="Detected here",
-    marker_color=MAIN_COLOR,
+    marker_color=ACCENT,
     text=summary["detected_missing_hours"],
 )
 fig.add_bar(
-    x=summary["month"],
+    x=summary["month"].map(month_mid),
     y=summary["source_reported_missing_hours"],
     name="Reported by dataset",
-    marker_color=SECOND_COLOR,
+    marker_color=GREY_FILL,
     text=summary["source_reported_missing_hours"],
 )
 fig.update_traces(
     textposition="outside",
+    textfont={"color": MUTED},
     marker_line_width=0,
     hovertemplate="%{x}<br>%{fullData.name}: %{y} hours<extra></extra>",
 )
+style(fig, 360, "Missing hours per month")
 fig.update_layout(
-    title="Missing hours per month",
     barmode="group",
     bargap=0.3,
     bargroupgap=0.1,
-    height=360,
-    yaxis={"title": "Hours"},
-    xaxis={"title": None, "type": "category"},
-    legend={"orientation": "h", "y": -0.15},
-    margin={"l": 10, "r": 10, "t": 50, "b": 10},
+    showlegend=True,
+    legend={"orientation": "h", "y": -0.15, "font": {"color": MUTED}},
 )
+fig.update_yaxes(title="Hours")
+month_axis(fig)
 st.plotly_chart(fig, width="stretch")
 
 with st.expander(f"All {len(missing)} detected hours"):

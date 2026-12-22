@@ -1,23 +1,30 @@
 """Stations and lines: ranking, comparison and filters."""
 
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
 from hamburg_rail.metrics import group_rates, rank_groups
 
 from common import (
-    CATEGORY_COLORS,
+    ACCENT,
     CATEGORY_ORDER,
-    MAIN_COLOR,
+    GREY_FILL,
+    GREY_LINE,
+    MUTED,
     ON_TIME_HELP,
     filtered,
     footer,
     load,
     metadata,
+    month_axis,
+    month_mid,
+    page_style,
     pct,
     sidebar_filters,
+    style,
 )
+
+page_style()
 
 st.title("Which stations and lines perform worst?")
 f = sidebar_filters()
@@ -38,43 +45,44 @@ RATE_COLUMNS = {
 }
 
 
-def ranking_chart(ranked, label_col: str, title: str, color_col: str | None = None) -> go.Figure:
+def ranking_chart(ranked, label_col: str, title: str) -> go.Figure:
+    """Horizontal bars, grey; the worst ranked group (computed from the data) in the accent."""
     data = ranked[ranked["ranked"]].sort_values("punctuality_rate", ascending=False)
-    fig = px.bar(
-        data,
-        x="punctuality_rate",
-        y=label_col,
-        orientation="h",
-        color=color_col,
-        color_discrete_map=CATEGORY_COLORS,
-        category_orders={color_col: CATEGORY_ORDER} if color_col else None,
-        text=[pct(v) for v in data["punctuality_rate"]],
-        custom_data=["punctuality_stops", "cancellation_rate"],
+    worst = data["punctuality_rate"].idxmin()
+    colors = [ACCENT if i == worst else GREY_FILL for i in data.index]
+    fig = go.Figure(
+        go.Bar(
+            x=data["punctuality_rate"],
+            y=data[label_col],
+            orientation="h",
+            marker={"color": colors, "line": {"width": 0}},
+            text=[pct(v) for v in data["punctuality_rate"]],
+            textposition="outside",
+            textfont={"color": MUTED},
+            customdata=data[["punctuality_stops", "cancellation_rate"]],
+            hovertemplate="%{y}<br>On time: %{x:.1%}<br>Arrivals counted: %{customdata[0]:,}"
+            "<br>Cancelled: %{customdata[1]:.1%}<extra></extra>",
+        )
     )
-    if not color_col:
-        fig.update_traces(marker_color=MAIN_COLOR)
-    fig.update_traces(
-        textposition="outside",
-        marker_line_width=0,
-        hovertemplate="%{y}<br>On time: %{x:.1%}<br>Arrivals counted: %{customdata[0]:,}"
-        "<br>Cancelled: %{customdata[1]:.1%}<extra></extra>",
+    fig.update_layout(bargap=0.3)
+    fig.update_xaxes(title="Arrivals on time", tickformat=".0%", range=[0, 1.1])
+    fig.update_yaxes(
+        title=None, categoryorder="array", categoryarray=list(data[label_col]), showgrid=False
     )
-    fig.update_layout(
-        title=title,
-        height=max(300, 26 * len(data) + 90),
-        bargap=0.25,
-        margin={"l": 10, "r": 40, "t": 50, "b": 10},
-        legend_title_text=None,
-        xaxis={"title": "Arrivals on time", "tickformat": ".0%", "range": [0, 1.08]},
-        yaxis={"title": None, "categoryorder": "array", "categoryarray": list(data[label_col])},
-        legend={"orientation": "h", "y": -0.12},
-    )
-    return fig
+    return style(fig, max(300, 26 * len(data) + 90), title)
 
 
-stations_tab, lines_tab, compare_tab = st.tabs(["Stations", "Lines", "Compare stations"])
+# A segmented control instead of tabs: only the chosen view runs, so charts never get drawn
+# inside a hidden tab with zero width (that left the compare charts blank).
+view = (
+    st.segmented_control(
+        "View", ["Stations", "Lines", "Compare stations"], default="Stations",
+        label_visibility="collapsed", key="view",
+    )
+    or "Stations"
+)  # fmt: skip
 
-with stations_tab:
+if view == "Stations":
     df = filtered("agg_station_hour_daily", f)
     ranked = rank_groups(df, "station_id", min_stops)
     ranked = ranked.merge(load("dim_station")[["station_id", "station_name"]], on="station_id")
@@ -100,11 +108,12 @@ with stations_tab:
         column_config={"station_name": "Station", **RATE_COLUMNS},
     )
 
-with lines_tab:
+elif view == "Lines":
     lines = filtered("agg_line_station_daily", f)
     lines = lines[lines["train_category"].isin(CATEGORY_ORDER)]
     ranked = rank_groups(lines, "line_id", min_stops)
     ranked = ranked.merge(load("dim_line")[["line_id", "train_category"]], on="line_id")
+    ranked["line_label"] = ranked["line_id"] + " · " + ranked["train_category"]
     st.caption(
         "Long-distance trains have no line number in the data, so they are grouped by train "
         "type (ICE, IC, ...). A line is measured only at its Hamburg stops."
@@ -113,7 +122,7 @@ with lines_tab:
         st.info("No line has enough stops in this selection to be ranked.")
     else:
         st.plotly_chart(
-            ranking_chart(ranked, "line_id", "Arrivals on time by line", "train_category"),
+            ranking_chart(ranked, "line_label", "Arrivals on time by line"),
             width="stretch",
         )
     st.dataframe(
@@ -133,7 +142,7 @@ with lines_tab:
         column_config={"line_id": "Line", "train_category": "Category", **RATE_COLUMNS},
     )
 
-with compare_tab:
+else:
     stations = load("dim_station").sort_values("station_name")
     names = dict(zip(stations["station_id"], stations["station_name"], strict=True))
     default = [s for s in ("hbf", "altona", "harburg") if s in names]
@@ -155,32 +164,39 @@ with compare_tab:
             df = df.assign(year_month=df["service_date"].astype(str).str[:7])
             monthly = group_rates(df, ["station_id", "year_month"])
             monthly["station_name"] = monthly["station_id"].map(names)
-            fig = px.line(
-                monthly,
-                x="year_month",
-                y="punctuality_rate",
-                color="station_name",
-                markers=True,
-                custom_data=["punctuality_stops"],
-                category_orders={"station_name": [names[s] for s in picked]},
-                color_discrete_sequence=["#257de0", "#f47230", "#00b894", "#f2a600"],
+            # Small multiples: one chart per station, all with the same y-axis. The station
+            # is the accent line; the other picked stations stay as thin grey context.
+            low, high = monthly["punctuality_rate"].min(), monthly["punctuality_rate"].max()
+            pad = max((high - low) * 0.1, 0.01)
+            yrange = [max(0, low - pad), min(1, high + pad)]
+            monthly["x"] = monthly["year_month"].map(month_mid)
+            cols = st.columns(min(len(picked), 2) if len(picked) == 4 else len(picked))
+            for i, station_id in enumerate(picked):
+                fig = go.Figure()
+                for other in picked:
+                    one = monthly[monthly["station_id"] == other]
+                    main = other == station_id
+                    fig.add_scatter(
+                        x=one["x"],
+                        y=one["punctuality_rate"],
+                        mode="lines+markers" if main else "lines",
+                        name=names[other],
+                        line={"color": ACCENT if main else GREY_LINE, "width": 2 if main else 1},
+                        marker={"size": 6, "color": ACCENT},
+                        customdata=one[["punctuality_stops", "year_month"]],
+                        hovertemplate="%{customdata[1]}<br>On time: %{y:.1%}"
+                        "<br>Arrivals: %{customdata[0]:,}<extra>%{fullData.name}</extra>",
+                    )
+                # Draw the station's own line last, on top of the grey context lines.
+                fig.data = tuple(sorted(fig.data, key=lambda t: t.name == names[station_id]))
+                fig.update_yaxes(title=None, tickformat=".0%", nticks=5, range=yrange)
+                month_axis(fig)
+                style(fig, 260, names[station_id])
+                cols[i % len(cols)].plotly_chart(fig, width="stretch")
+            st.caption(
+                "Each chart shows one station in dark blue; the other picked stations are "
+                "the thin grey lines. All charts use the same y-axis."
             )
-            fig.update_traces(
-                line_width=2,
-                marker_size=8,
-                hovertemplate="%{x}<br>On time: %{y:.1%}<br>Arrivals: %{customdata[0]:,}"
-                "<extra>%{fullData.name}</extra>",
-            )
-            fig.update_layout(
-                title="Arrivals on time per month",
-                height=380,
-                legend_title_text=None,
-                yaxis={"title": "On time", "tickformat": ".0%"},
-                xaxis={"title": None, "type": "category"},
-                margin={"l": 10, "r": 10, "t": 50, "b": 10},
-                legend={"orientation": "h", "y": -0.15},
-            )
-            st.plotly_chart(fig, width="stretch")
             st.dataframe(
                 monthly[
                     [

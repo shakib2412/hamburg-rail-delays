@@ -7,7 +7,7 @@ dashboard.
 
 **Live demo:** not deployed yet. Run it locally with the commands below.
 
-![Dashboard overview page](docs/screenshots/overview.jpg)
+![Dashboard overview page](docs/screenshots/overview.png)
 
 ## Three findings
 

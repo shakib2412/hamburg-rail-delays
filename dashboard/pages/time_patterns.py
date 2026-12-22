@@ -5,10 +5,20 @@ import streamlit as st
 
 from hamburg_rail.metrics import group_rates
 
-from common import SEQUENTIAL_BLUE, filtered, footer, metadata, pct, sidebar_filters
+from common import (
+    SEQUENTIAL,
+    filtered,
+    footer,
+    metadata,
+    page_style,
+    pct,
+    sidebar_filters,
+    style,
+)
 
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
+page_style()
 st.title("At which hours and weekdays are delays worst?")
 f = sidebar_filters()
 df = filtered("agg_station_hour_daily", f)
@@ -41,37 +51,44 @@ fig = go.Figure(
         z=grid.values,
         x=[f"{h:02d}" for h in range(24)],
         y=WEEKDAYS,
-        colorscale=[[i / (len(SEQUENTIAL_BLUE) - 1), c] for i, c in enumerate(SEQUENTIAL_BLUE)],
+        colorscale=[[i / (len(SEQUENTIAL) - 1), c] for i, c in enumerate(SEQUENTIAL)],
         zmin=0,
         xgap=2,
         ygap=2,
         customdata=stops.values,
-        colorbar={"title": metric, "tickformat": ".0%"},
+        colorbar={"title": {"text": metric}, "tickformat": ".0%", "thickness": 12},
         hovertemplate="%{y} %{x}:00<br>" + metric + ": %{z:.1%}"
         "<br>Stops: %{customdata:,}<extra></extra>",
     )
 )
-fig.update_layout(
-    title=f"{metric} by weekday and planned hour (local time)",
-    height=360,
-    yaxis={"autorange": "reversed", "title": None},
-    xaxis={"title": "Planned hour", "dtick": 1},
-    margin={"l": 10, "r": 10, "t": 50, "b": 10},
-)
+worst = cells.dropna(subset=[column]).nlargest(5, column)
+if not worst.empty:
+    # Write the value into the worst cell of the current selection; computed, never fixed.
+    # That cell is the darkest one, so the text is white (8.7:1 on the accent).
+    top = worst.iloc[0]
+    fig.add_annotation(
+        x=f"{int(top['planned_hour']):02d}", y=WEEKDAYS[int(top["iso_weekday"]) - 1],
+        text=f"<b>{pct(top[column])}</b>", showarrow=False, font={"color": "white", "size": 10},
+    )  # fmt: skip
+style(fig, 360, f"{metric} by weekday and planned hour (local time)")
+fig.update_yaxes(autorange="reversed", title=None, showgrid=False)
+fig.update_xaxes(title="Planned hour", dtick=1, showgrid=False)
 st.plotly_chart(fig, width="stretch")
 st.caption(
     f"Empty cells have fewer than {min_cell:,} stops in the selection. "
     "Hours follow German local time; the hour skipped in spring is simply absent."
 )
 
-worst = cells.dropna(subset=[column]).nlargest(5, column)
 if not worst.empty:
     st.subheader("Worst five slots")
-    for _, row in worst.iterrows():
-        st.markdown(
+    st.markdown(
+        "\n".join(
             f"- **{WEEKDAYS[int(row['iso_weekday']) - 1]} {int(row['planned_hour']):02d}:00**: "
             f"{pct(row[column])} ({int(row[base]):,} stops)"
+            for _, row in worst.iterrows()
         )
+    )
+    st.caption("The chart shows the value of the first slot in this list.")
 
 with st.expander("Table view"):
     table = cells.assign(weekday=cells["iso_weekday"].map(lambda d: WEEKDAYS[int(d) - 1]))

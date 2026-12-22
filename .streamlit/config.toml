@@ -1,6 +1,18 @@
 [theme]
 base = "light"
-primaryColor = "#257de0"
+primaryColor = "#1F4E79"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F6F8"
+textColor = "#1F2328"
+linkColor = "#1F4E79"
+borderColor = "#D9DCE1"
+headingFontWeights = [600, 600, 600, 500, 500, 500]
+headingFontSizes = ["2.25rem", "1.5rem", "1.25rem"]
+baseRadius = "8px"
+chartCategoricalColors = ["#1F4E79", "#5F6670", "#858B94"]
+
+[client]
+toolbarMode = "viewer"
 
 [server]
 headless = true
