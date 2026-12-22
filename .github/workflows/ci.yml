@@ -30,5 +30,6 @@ jobs:
 
       - name: Run tests
         run: uv run pytest
+
       - name: Test Apps Script logic
         run: node apps_script/test_code.js
