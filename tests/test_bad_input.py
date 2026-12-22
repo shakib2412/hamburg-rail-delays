@@ -95,3 +95,14 @@ def test_query_with_no_rows_returns_an_empty_table(tmp_path):
     assert result.data.empty and list(result.data.columns)
     con.close()
     assert isinstance(con, duckdb.DuckDBPyConnection)
+
+
+def test_null_train_type_is_reported_as_unknown(build, settings):
+    from hamburg_rail.build import connect
+    from hamburg_rail.quality import run_checks
+
+    build([stop(), stop(id="stop-2", train_type=None)]).close()
+    with connect(settings) as con:
+        results = {r["check_id"]: r for r in run_checks(con)}
+    assert results["unknown_train_types"]["status"] == "warn"
+    assert "UNKNOWN" in results["unknown_train_types"]["details"]
