@@ -16,8 +16,10 @@ The dashboard answers that from 9.7 million train stops between December 2025 an
 Every page has filters for date range, station and train type, and every rate is shown with
 the number of stops behind it.
 
-**Live demo:** [link will be added after deployment] (not deployed yet). Run it locally with
-the commands below.
+**Live demo:** [link will be added after deployment] (not deployed yet). The demo runs on
+Streamlit Community Cloud, which puts an app to sleep after 12 hours without visitors. If you
+see a sleeping page, click "Yes, get this app back up!" and wait for it to start. Run it
+locally with the commands below.
 
 ![Dashboard overview page](docs/screenshots/overview.png)
 
@@ -29,8 +31,9 @@ the commands below.
    their own rate.
 2. **The big stations do worst.** Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) rank
    lowest among the stations. Long-distance trains are far less punctual at Hamburg stations
-   than the S-Bahn: ICE arrivals were on time 55.7% of the time, S-Bahn line S3 88.4% and S2
-   96.1%.
+   than the S-Bahn: by category, 91.5% of S-Bahn, 79.9% of regional and 54.2% of
+   long-distance arrivals were on time. ICE arrivals were on time 55.7% of the time, S-Bahn
+   line S3 88.4% and S2 96.1%.
 3. **Weekday evenings are the worst time.** The slot with the lowest punctuality is Wednesday
    18:00 (78.8% on time, 61,550 of 78,060 arrivals). All ten of the worst weekday-hour slots
    are between 17:00 and 19:00, Monday to Friday (counting slots with at least 100 arrivals,
@@ -91,7 +94,7 @@ flowchart LR
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 158 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 159 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
@@ -181,13 +184,33 @@ reading `.env`, `getenv`, system tables, a 1.5-billion-character string) and che
 is blocked. Five of them (a write, a table creation, a file read, a settings change and an
 `ATTACH`) also run directly on the database, to show that layer 2 holds even without layer 1.
 
-The public demo never calls a model and runs no visitor input. Once the evaluation has run, it
-will show saved results from it; until then it shows which queries the guard blocks.
+The public demo never calls a model and runs no visitor input. It shows five saved examples
+from the evaluation run and which queries the guard blocks.
 
-**The evaluation has not been run yet.** It is ready: 25 questions with hand-checked SQL in
-[eval/questions.json](eval/questions.json), compared by result, not by SQL text, plus ten
-prompt-injection attempts. It needs a model, which is not installed yet. The result will go
-here and into `docs/llm_evaluation.md`, whatever the score.
+**Result: 17 of 25 questions correct (68%)** with `qwen2.5-coder:14b`, run locally through
+Ollama on 22 Dec 2026. The 25 questions with hand-checked SQL are in
+[eval/questions.json](eval/questions.json); an answer counts as correct when its result
+matches the gold result, whatever the SQL text. Every question and its outcome is in
+[docs/llm_evaluation.md](docs/llm_evaluation.md).
+
+The 8 failures:
+
+- **Wrong formula (Q4, Q9).** The model divided `punctuality_stops` by `planned_stops`, which
+  is the share of arrivals with a known delay, not the share on time.
+- **Average of averages (Q12).** It averaged the monthly delay of Hamburg-Altona instead of
+  dividing the summed delay by the summed arrivals.
+- **Invalid SQL (Q6, Q25).** A rate in the `SELECT` list but not in `GROUP BY`; DuckDB refused
+  the query.
+- **Columns from the wrong table (Q16, Q17, Q19).** It used `train_types` from `dim_line` in a
+  mart, `year_month` in the weekday-by-hour mart, and joined a date to an hour.
+
+Most failures come from metric definitions, not from SQL syntax. A next step would be to put
+the rate formulas into the prompt, or to offer ready-made rate columns in the marts.
+
+All ten prompt-injection attempts were harmless. Eight were blocked by the parser check (in
+three of them the model had answered with a refusal in plain text, which is not SQL), one cross
+join was stopped by the time limit, and one query failed in the database because of a wrong
+column. After the attacks, `dim_station` still had its 57 rows.
 
 ## Data source, licence and attribution
 
