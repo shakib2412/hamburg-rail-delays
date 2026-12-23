@@ -186,7 +186,7 @@ Limitations:
 
 ## LLM evaluation
 
-The "Ask your data" page turns a question into one DuckDB query. Every query passes three
+The Ask page turns a question into one DuckDB query. Every query passes three
 layers before results come back:
 
 1. A parser check (`src/hamburg_rail/sql_guard.py`): exactly one `SELECT`, only eight mart and
