@@ -14,12 +14,14 @@ if str(SRC) not in sys.path:
 st.set_page_config(page_title="Hamburg rail delays", page_icon=":material/train:", layout="wide")
 st.html(Path(__file__).with_name("style.css"))
 
+# The folder is not called "pages": Streamlit would then open a direct link to a page without
+# this file, so without the style and the navigation, as long as nobody has opened the start page.
 pages = [
-    st.Page("pages/overview.py", title="Overview", default=True),
-    st.Page("pages/stations_lines.py", title="Stations and lines"),
-    st.Page("pages/time_patterns.py", title="Times"),
-    st.Page("pages/data_quality.py", title="Data quality"),
-    st.Page("pages/ask.py", title="Ask"),
+    st.Page("views/overview.py", title="Overview", default=True),
+    st.Page("views/stations_lines.py", title="Stations and lines"),
+    st.Page("views/time_patterns.py", title="Times"),
+    st.Page("views/data_quality.py", title="Data quality"),
+    st.Page("views/ask.py", title="Ask"),
 ]
 current = st.navigation(pages, position="hidden")
 with st.container(key="nav", horizontal=True, wrap=False):

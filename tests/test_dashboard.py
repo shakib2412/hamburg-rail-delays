@@ -26,7 +26,7 @@ def dashboard_on_path(monkeypatch) -> None:
 
 
 def run(page: str, **state) -> AppTest:
-    at = AppTest.from_file(str(DASHBOARD / "pages" / f"{page}.py"), default_timeout=60)
+    at = AppTest.from_file(str(DASHBOARD / "views" / f"{page}.py"), default_timeout=60)
     for key, value in state.items():
         at.session_state[key] = value
     return at.run()
@@ -247,3 +247,8 @@ def test_compare_with_only_cancelled_stops_runs() -> None:
         view="Compare stations",
     )
     assert not at.exception, at.exception
+
+
+def test_pages_always_open_through_the_app() -> None:
+    """A folder named "pages" makes Streamlit skip app.py for direct links after a restart."""
+    assert not (DASHBOARD / "pages").exists()

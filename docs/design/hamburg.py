@@ -107,3 +107,15 @@ def scene(phone=False):
     s+=f'<g>{train(560,deck)}</g>'+R(0,deck,1440,11,STEEL)+R(0,deck+11,1440,3,'#0F272D')+bridge(-40,380,4,deck,100)
     vb='560 40 620 340' if phone else '0 0 1440 380'
     return f'<svg class="{"ph" if phone else "wide"}" viewBox="{vb}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Hamburg from the Elbe: Michel, town hall, Elbphilharmonie and warehouses, in front a red S-Bahn on a steel bridge">{s}</svg>'
+
+
+def strip(phone=False):
+    """Low bridge with the whole train, for all pages except the Overview."""
+    deck = 338
+    span, n, x0 = (270, 2, 0) if phone else (360, 4, 0)
+    s = R(0, 298, 1440, 45, '#6F9197') + R(0, deck + 5, 1440, 60, '#143840')
+    s += train(24, deck, 3, 158) if phone else train(560, deck)
+    s += R(0, deck, 1440, 11, STEEL) + R(0, deck + 11, 1440, 3, '#0F272D') + bridge(x0, span, n, deck, 64)
+    vb = '0 250 540 124' if phone else '0 250 1440 124'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" class="{"ph" if phone else "wide"}" viewBox="{vb}" '
+            f'role="img" aria-label="Red S-Bahn on a steel bridge over the Elbe">{s}</svg>')

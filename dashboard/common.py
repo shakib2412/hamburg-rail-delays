@@ -164,10 +164,10 @@ def _drawing(name: str) -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
 
 
-def _pictures(alt: str) -> str:
+def _pictures(alt: str, wide: str, phone: str) -> str:
     return (
-        f'<img class="wide" alt="{alt}" src="{_drawing("hamburg_wide")}">'
-        f'<img class="ph" alt="{alt}" src="{_drawing("hamburg_phone")}">'
+        f'<img class="wide" alt="{alt}" src="{_drawing(wide)}">'
+        f'<img class="ph" alt="{alt}" src="{_drawing(phone)}">'
     )
 
 
@@ -179,13 +179,14 @@ def sky(headline: str, lead: str) -> None:
     )
     st.html(
         f'<div class="sky"><h1>{escape(headline)}</h1><p class="lead">{escape(lead)}</p>'
-        f"{_pictures(alt)}</div>"
+        f"{_pictures(alt, 'hamburg_wide', 'hamburg_phone')}</div>"
     )
 
 
 def bridge() -> None:
-    """The low strip of the same bridge above the dark board of the other pages."""
-    st.html(f'<div class="bridge">{_pictures("")}</div>')
+    """A low bridge with the whole train above the dark board of the other pages."""
+    pictures = _pictures("", "hamburg_strip", "hamburg_strip_phone")
+    st.html(f'<div class="bridge">{pictures}</div>')
 
 
 def title(text: str, lead: str = "") -> None:

@@ -43,8 +43,9 @@
 .sky .lead { font-size: 18px; margin: 0; }
 .sky img { position: absolute; left: 0; bottom: 0; width: 100%; height: 380px; max-width: none; }
 .sky img.ph, .bridge img.ph { display: none; }
-.bridge { background: var(--sky); height: 90px; overflow: hidden; }
-.bridge img { display: block; width: 100%; height: 90px; max-width: none; }
+/* The strip keeps its shape at every width, so the train is never cut off. */
+.bridge { background: var(--sky); }
+.bridge img { display: block; width: 100%; height: auto; max-width: none; }
 
 /* The dark board */
 /* One pixel over the drawing: no light seam at fractional zoom levels. */
