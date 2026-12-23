@@ -111,7 +111,7 @@ flowchart LR
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 252 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 253 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
