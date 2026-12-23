@@ -43,3 +43,10 @@ does.
 
 Apps with no visitor for 12 hours go to sleep. A visitor then sees a page with the button
 "Yes, get this app back up!"; anyone can click it to wake the app (how long that takes was not measured).
+
+## After a change in `src/hamburg_rail/`
+
+Community Cloud pulls new code into the running app, but Python keeps modules it has already
+imported. After the push of 23 Dec 2026, the Overview page imported a new function from
+`hamburg_rail.metrics` and failed with an `ImportError` until the app was rebooted (share.streamlit.io,
+app menu, "Reboot"). Changes inside `dashboard/` alone do not need this.
