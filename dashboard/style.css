@@ -219,7 +219,7 @@ table.plain { border-collapse: collapse; width: 100%; font-size: 15px; }
 
 /* Between phone and laptop the towers would stand behind the headline: it moves above them. */
 @media (min-width: 801px) and (max-width: 1300px) {
-  .sky { padding-bottom: 326px; }
+  .sky { padding-bottom: 312px; }
 }
 /* On a very wide screen the drawing grows instead of losing the top of its towers. */
 @media (min-width: 1441px) {
