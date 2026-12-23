@@ -1,4 +1,5 @@
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -6,6 +7,7 @@ import pytest
 from hamburg_rail.metrics import (
     Filters,
     apply_filters,
+    category_headline,
     group_rates,
     monthly_summary_text,
     rank_groups,
@@ -141,3 +143,33 @@ def test_real_data_weakest_numbered_line_is_flx10() -> None:
     assert worst["train_category"] == "Long-distance"
     assert int(worst["punctuality_stops"]) == 1313
     assert round(100 * worst["punctuality_rate"], 1) == 35.6
+
+
+def _categories(rows):
+    return pd.DataFrame(rows, columns=["train_category", "punctuality_rate", "punctuality_stops"])
+
+
+def test_category_headline_lists_every_category_in_order():
+    df = _categories(
+        [("S-Bahn", 0.915, 100), ("Regional", 0.799, 50), ("Long-distance", 0.542, 10)]
+    )
+    assert category_headline(df) == "S-Bahn 91.5% on time, regional 79.9%, long-distance 54.2%."
+
+
+def test_category_headline_with_one_category_names_the_arrivals():
+    df = _categories([("Long-distance", 0.542, 130978)])
+    assert category_headline(df) == "Long-distance: 54.2% of 130,978 arrivals on time."
+
+
+def test_category_headline_skips_missing_rates_and_handles_empty():
+    df = _categories([("S-Bahn", None, 0), ("Regional", 0.5, 4)])
+    assert category_headline(df) == "Regional: 50.0% of 4 arrivals on time."
+    assert category_headline(_categories([])) == ""
+
+
+def test_real_data_category_headline():
+    agg_dir = Path(__file__).resolve().parents[1] / "data" / "aggregates"
+    a = pd.read_parquet(agg_dir / "agg_station_hour_daily.parquet")
+    by = group_rates(a, ["train_category"]).set_index("train_category")
+    by = by.reindex(["S-Bahn", "Regional", "Long-distance"]).reset_index()
+    assert category_headline(by) == "S-Bahn 91.5% on time, regional 79.9%, long-distance 54.2%."

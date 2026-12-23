@@ -4,7 +4,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from hamburg_rail.metrics import group_rates, month_name, monthly_summary_text, totals
+from hamburg_rail.metrics import (
+    category_headline,
+    group_rates,
+    month_name,
+    monthly_summary_text,
+    totals,
+)
 
 from common import (
     ACCENT,
@@ -37,6 +43,19 @@ st.title("How punctual are trains at Hamburg stations?")
 f = sidebar_filters()
 df = filtered("agg_station_hour_daily", f)
 t = totals(df)
+by_category = group_rates(df, ["train_category"])
+by_category = by_category[by_category["train_category"].isin(CATEGORY_ORDER)]
+by_category = (
+    by_category.set_index("train_category")
+    .reindex(CATEGORY_ORDER)
+    .dropna(subset=["punctuality_rate"])
+    .reset_index()
+)
+headline = category_headline(by_category)
+if headline:
+    # Non-breaking hyphens keep "long-distance" and "S-Bahn" on one line on a phone.
+    headline = headline.replace("-", "\u2011")
+    st.markdown(f'<p class="headline">{headline}</p>', unsafe_allow_html=True)
 
 with st.container(key="kpis"):
     c1, c2, c3, c4 = st.columns(4)
@@ -173,14 +192,6 @@ def category_chart(by_category) -> go.Figure:
     return style(fig, 64 + 48 * len(data), "Arrivals on time by train category")
 
 
-by_category = group_rates(df, ["train_category"])
-by_category = by_category[by_category["train_category"].isin(CATEGORY_ORDER)]
-by_category = (
-    by_category.set_index("train_category")
-    .reindex(CATEGORY_ORDER)
-    .dropna(subset=["punctuality_rate"])
-    .reset_index()
-)
 if not by_category.empty:
     st.plotly_chart(category_chart(by_category), width="stretch")
 

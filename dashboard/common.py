@@ -192,9 +192,16 @@ def page_style() -> None:
         """<style>
         [data-testid="stMetricValue"], [data-testid="stDataFrame"], .tabular
             { font-variant-numeric: tabular-nums; }
+        [data-testid="stMainBlockContainer"] { padding-top: 3.5rem; }
+        h1 { padding-bottom: 0.25rem; }
+        .stMarkdown p.headline { font-size: 1.125rem !important; line-height: 1.5; color: #3C4043;
+            margin: 0 0 0.5rem 0; }
         @media (max-width: 640px) {
           [data-testid="stMainBlockContainer"] { padding-top: 3.5rem !important; }
           h1 { font-size: 1.5rem !important; line-height: 1.2 !important; padding-bottom: 4px; }
+          .stMarkdown p.headline { font-size: 1rem !important; line-height: 1.4; }
+          /* Plotly shows its toolbar all the time on touch screens, over the chart title. */
+          .modebar-container { display: none !important; }
           .st-key-kpis [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: 8px; }
           .st-key-kpis [data-testid="stColumn"] {
             flex: 1 1 calc(50% - 4px) !important; min-width: calc(50% - 4px) !important; }

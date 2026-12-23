@@ -24,7 +24,7 @@ start. Run it locally with the commands below.
 **Report:** a four-page summary of the problem, method, findings and limits is in
 [docs/report/report.pdf](docs/report/report.pdf).
 
-![Overview page of the dashboard: four key figures (90.6% of arrivals on time, 3.6% of stops cancelled, 1.8 minutes average delay, 9,643,010 planned stops) above a line chart of the monthly on-time rate from Dec 2025 to Nov 2026, with grey bands over the three months that miss many hours of source data](docs/screenshots/overview.png)
+![Overview page of the dashboard: a line under the title with the on-time rate per train category (S-Bahn 91.5%, regional 79.9%, long-distance 54.2%), four key figures (90.6% of arrivals on time, 3.6% of stops cancelled, 1.8 minutes average delay, 9,643,010 planned stops) above a line chart of the monthly on-time rate from Dec 2025 to Nov 2026, with grey bands over the three months that miss many hours of source data](docs/screenshots/overview.png)
 
 ## Three findings
 
@@ -112,7 +112,7 @@ flowchart LR
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 162 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 166 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
@@ -242,7 +242,7 @@ column. After the attacks, `dim_station` still had its 57 rows.
 
 ![Data quality page: a table of the 13 checks with their result, severity and number of affected rows](docs/screenshots/data_quality.png)
 
-<img src="docs/screenshots/phone.png" width="320" alt="Overview page on a 390-pixel-wide phone screen: the four key figures in a two-by-two grid, with the monthly chart starting on the first screen">
+<img src="docs/screenshots/phone.png" width="320" alt="Overview page on a 390-pixel-wide phone screen: the on-time rate per train category under the title, the four key figures in a two-by-two grid, with the monthly chart starting on the first screen">
 
 ## Data source, licence and attribution
 

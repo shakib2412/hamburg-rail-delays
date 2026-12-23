@@ -137,3 +137,29 @@ def monthly_summary_text(monthly: pd.DataFrame, many_missing: int | None = None)
         f"{top_cancel['cancellation_rate']:.1%} of planned stops."
     )
     return lines
+
+
+def category_headline(by_category: pd.DataFrame) -> str:
+    """One sentence with the on-time rate per train category, in the given row order.
+
+    Needs `train_category`, `punctuality_rate` and `punctuality_stops`. Rows without a rate are
+    skipped. With one category the sentence names the number of arrivals instead.
+    """
+    rows = by_category.dropna(subset=["punctuality_rate"])
+    if rows.empty:
+        return ""
+    if len(rows) == 1:
+        row = rows.iloc[0]
+        return (
+            f"{row['train_category']}: {row['punctuality_rate']:.1%} of "
+            f"{int(row['punctuality_stops']):,} arrivals on time."
+        )
+    parts = []
+    for i, row in enumerate(rows.itertuples()):
+        name = (
+            row.train_category
+            if i == 0 or row.train_category == "S-Bahn"
+            else row.train_category.lower()
+        )
+        parts.append(f"{name} {row.punctuality_rate:.1%}" + (" on time" if i == 0 else ""))
+    return ", ".join(parts) + "."
