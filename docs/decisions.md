@@ -143,3 +143,18 @@ Short records of important choices. Newest at the bottom.
 - **Empty rates show a dash.** A filter with planned stops but no arrival with a known delay
   (train type R has one stop) showed "nan min"; it now shows "–", and the station comparison
   falls back to a 0-100% axis.
+
+## 2026-12-23: New look
+
+- **Hamburg instead of white and grey.** The Overview opens with a drawing of the city and a
+  bridge; the dark water below it is the board with the data. The colours come from there. This
+  replaces the look decided on 2026-12-22. The source of the drawing is `docs/design/hamburg.py`.
+- **Late instead of on time.** The pages now show the share of late arrivals, which is 100%
+  minus the on-time rate. The definition and the data did not change. The on-time rates are
+  still in the text and in the monthly table.
+- **HTML instead of Plotly** for the daily bars, the weekday-by-hour picture and the lists. Only
+  the station comparison still uses Plotly. On a laptop with a local server the Overview now
+  loads 2.9 MB instead of 9.9 MB, and appears after 2.7 instead of 4.5 seconds (median of five).
+- **White cells in the weekday-by-hour picture** now have fewer than 5% of the stops of an
+  average cell, and at least 100. Before, the limit was 100 alone, and night hours with a few
+  hundred arrivals in a year were coloured.

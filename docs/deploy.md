@@ -49,4 +49,5 @@ Apps with no visitor for 12 hours go to sleep. A visitor then sees a page with t
 Community Cloud pulls new code into the running app, but Python keeps modules it has already
 imported. After the push of 23 Dec 2026, the Overview page imported a new function from
 `hamburg_rail.metrics` and failed with an `ImportError` until the app was rebooted (share.streamlit.io,
-app menu, "Reboot"). Changes inside `dashboard/` alone do not need this.
+app menu, "Reboot"). A change of `.streamlit/config.toml` (fonts, colours, static files) also
+needs a reboot, because Streamlit reads it when it starts. Other changes inside `dashboard/` alone do not need this.

@@ -24,7 +24,7 @@ start. Run it locally with the commands below.
 **Report:** a four-page summary of the problem, method, findings and limits is in
 [docs/report/report.pdf](docs/report/report.pdf).
 
-![Overview page of the dashboard: a line under the title with the on-time rate per train category (S-Bahn 91.5%, regional 79.9%, long-distance 54.2%), four key figures (90.6% of arrivals on time, 3.6% of stops cancelled, 1.8 minutes average delay, 9,643,010 planned stops) above a line chart of the monthly on-time rate from Dec 2025 to Nov 2026, with grey bands over the three months that miss many hours of source data](docs/screenshots/overview.png)
+![Overview page of the dashboard: a drawing of Hamburg with a red train on a steel bridge under the headline "Almost half of all long-distance arrivals in Hamburg are late". Below it, on a dark board, one bar per day from December 2025 to November 2026 for each kind of train, with the share of late arrivals (long-distance 45.8%, regional 20.1%, S-Bahn 8.5%) and of cancelled stops (7.3%, 6.7%, 3.3%). April, May and July are lighter because the source misses many hours](docs/screenshots/overview.png)
 
 ## Three findings
 
@@ -38,7 +38,7 @@ start. Run it locally with the commands below.
    an ICE sees a very different service: ICE arrivals at Hamburg stations were on time 55.7% of
    the time.
 
-   ![Bar chart of the on-time rate by train category: S-Bahn 91.5% of 8,338,172 arrivals, Regional 79.9% of 315,854 arrivals, Long-distance 54.2% of 130,978 arrivals, with the long-distance bar highlighted](docs/screenshots/categories.png)
+   ![Late arrivals per day for each kind of train, all on the same scale: long-distance 45.8% late over the year, regional 20.1%, S-Bahn 8.5%](docs/screenshots/categories.png)
 
 2. **Harburg and the main station rank lowest, and January was the weakest month.**
    Hamburg-Harburg (80.4% on time) and Hamburg Hbf (84.2%) are at the bottom of the 57
@@ -51,10 +51,9 @@ start. Run it locally with the commands below.
    on-time rate; they have their own rate.
 3. **Weekday evenings are the worst time.** The slot with the lowest punctuality is Wednesday
    18:00 (78.8% on time, 61,550 of 78,060 arrivals). All ten of the worst weekday-hour slots
-   are between 17:00 and 19:00, Monday to Friday (counting slots with at least 100 arrivals,
-   as the heatmap does).
+   are between 17:00 and 19:00, Monday to Friday (counting slots with at least 100 arrivals).
 
-   ![Heatmap of the share of late arrivals by weekday and planned hour, darkest on Monday to Friday between 17:00 and 19:00; the darkest labelled cell is Wednesday 18:00 with 21.2% late](docs/screenshots/heatmap.png)
+   ![Share of late arrivals by weekday and planned hour in percent, darkest on Monday to Friday between 17:00 and 19:00; the framed cell is Wednesday 18:00 with 21% late](docs/screenshots/heatmap.png)
 
 The data says when and where trains were late, never why. This project makes no claim about
 causes.
@@ -103,16 +102,16 @@ flowchart LR
   logs rows read and kept, retries, and falls back to download-filter-delete.
 - **Data quality:** 13 checks with error or warning severity. Errors stop the pipeline. Each
   check has a good and a bad hand-made test case.
-- **Dashboard:** five pages (Overview, Stations and lines, Time patterns, Data quality and
-  Ask your data) with filters for date, station and train type. White, greys and
-  one accent colour; the month, station or hour a chart points out is computed from the
-  filtered data.
+- **Dashboard:** five pages (Overview, Stations and lines, Times, Data quality and Ask) with
+  filters for date, station and train type. The colours come from Hamburg: river, fog and brick.
+  Orange and brick always mean late. The headline and every month, station or hour a page points
+  out are computed from the filtered data.
   Rates are always shown with stop counts. Works on a phone.
 - **Automation:** a Google Apps Script that emails a monthly comparison and never sends the
   same month twice.
 - **LLM with guard rails:** questions in plain English become one SQL query that is parsed,
   allowlisted, run read-only and time-limited.
-- **Testing:** 166 pytest tests and a Node test for the Apps Script logic, run in GitHub
+- **Testing:** 252 pytest tests and a Node test for the Apps Script logic, run in GitHub
   Actions with `ruff`.
 
 ## How to run it
@@ -238,11 +237,11 @@ column. After the attacks, `dim_station` still had its 57 rows.
 
 ## More screenshots
 
-![Stations and lines page: a bar chart ranking the 57 stations by on-time rate, with Hamburg-Harburg lowest at 80.4% and highlighted](docs/screenshots/stations.png)
+![Stations and lines page: a list like a departure board, sorted by late arrivals, with a small bar per week for each station. Harburg is first with 19.6% late](docs/screenshots/stations.png)
 
-![Data quality page: a table of the 13 checks with their result, severity and number of affected rows](docs/screenshots/data_quality.png)
+![Data quality page with the title "5 of 13 checks found something": each finding with its number of rows and what it means for the results](docs/screenshots/data_quality.png)
 
-<img src="docs/screenshots/phone.png" width="320" alt="Overview page on a 390-pixel-wide phone screen: the on-time rate per train category under the title, the four key figures in a two-by-two grid, with the monthly chart starting on the first screen">
+<img src="docs/screenshots/phone.png" width="320" alt="Overview page on a 390-pixel-wide phone screen: the headline, the drawing of Hamburg, the filter button and the first rows of daily bars">
 
 ## Data source, licence and attribution
 

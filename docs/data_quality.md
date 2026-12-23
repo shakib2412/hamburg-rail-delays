@@ -48,7 +48,7 @@ Some hours are missing in the source because the collection job did not run (see
 counts appear in this project:
 
 - **Published by the dataset:** hours without a raw API response, counted by the dataset
-  author for all of Germany. The Overview uses this count for its grey bands and in the
+  author for all of Germany. The Overview uses this count for its lighter months and in the
   summary, because it describes the gap itself. It comes from `config/source_missing_hours.csv`,
   copied by hand from the dataset README.
 - **Hamburg hours with too few stops (this project):** planned hours whose Hamburg stop count is
