@@ -32,14 +32,16 @@ packages = ["src/hamburg_rail"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests", "dashboard"]
+# The source of the drawing, kept exactly as it was used.
+extend-exclude = ["docs/design"]
 
 [tool.ruff.lint]
 # E/F: pycodestyle + pyflakes, I: import order, B: bugbear, UP: modern syntax, SIM: simplify
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.isort]
-# Dashboard pages import the shared module next to them as `common`.
-known-local-folder = ["common"]
+# Dashboard pages import the shared modules next to them.
+known-local-folder = ["charts", "common", "words"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

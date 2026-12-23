@@ -11,13 +11,21 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-st.set_page_config(page_title="Hamburg Rail Delays", page_icon=":material/train:", layout="wide")
+st.set_page_config(page_title="Hamburg rail delays", page_icon=":material/train:", layout="wide")
+st.html(Path(__file__).with_name("style.css"))
 
 pages = [
-    st.Page("pages/overview.py", title="Overview", icon=":material/dashboard:", default=True),
-    st.Page("pages/stations_lines.py", title="Stations and lines", icon=":material/place:"),
-    st.Page("pages/time_patterns.py", title="Time patterns", icon=":material/schedule:"),
-    st.Page("pages/data_quality.py", title="Data quality", icon=":material/fact_check:"),
-    st.Page("pages/ask.py", title="Ask your data", icon=":material/chat:"),
+    st.Page("pages/overview.py", title="Overview", default=True),
+    st.Page("pages/stations_lines.py", title="Stations and lines"),
+    st.Page("pages/time_patterns.py", title="Times"),
+    st.Page("pages/data_quality.py", title="Data quality"),
+    st.Page("pages/ask.py", title="Ask"),
 ]
-st.navigation(pages).run()
+current = st.navigation(pages, position="hidden")
+with st.container(key="nav", horizontal=True, wrap=False):
+    st.html("<b>Hamburg rail delays</b>", width="content")
+    for i, page in enumerate(pages):
+        # The key of the open page's container carries the red line in style.css.
+        with st.container(key="nav_open" if page == current else f"nav_{i}", width="content"):
+            st.page_link(page)
+current.run()

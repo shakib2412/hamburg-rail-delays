@@ -1,0 +1,286 @@
+/* The look of the dashboard. Colours are taken from the city, see docs/design.
+   Own containers are addressed by their key (st-key-...). The few data-testid selectors are
+   Streamlit's own test ids; generated class names are never used. */
+:root {
+  --board: #143840; --board-light: #24505A; --line: #3A6068; --pale: #C9DBDC;
+  --page: #E7EDEC; --sky: #D5E1E1; --ink: #14292E; --soft: #48605F;
+  --late: #FFB44A; --brick: #A5412D; --red: #C71A19;
+  --side: max(56px, calc((100vw - 1640px) / 2));
+}
+
+/* Frame: no sidebar, no Streamlit header (it would cover the navigation), full width. */
+[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {
+  display: none; }
+[data-testid="stMainBlockContainer"] { padding: 0; max-width: none; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] { gap: 0; }
+.stApp { font-variant-numeric: tabular-nums; }
+.stHtml { line-height: 1.45; }
+.stApp h1 { font-size: 46px; font-weight: 800; line-height: 1.04; letter-spacing: -.015em;
+  margin: 0 0 10px; padding: 0; max-width: 15em; }
+.stApp h2 { font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: 0;
+  margin: 0 0 4px; padding: 0; }
+:where(.stApp .stHtml) p { margin: 0 0 16px; }
+.stApp :is(a, button, summary, input):focus-visible { outline: 3px solid var(--red);
+  outline-offset: 2px; }
+
+/* Navigation in the sky */
+.st-key-nav { background: var(--sky); padding: 18px var(--side) 0; min-height: 72px; margin: 0;
+  gap: 28px; align-items: flex-start; flex: none; }
+.st-key-nav > :first-child { margin-right: auto; }
+.st-key-nav b { font-size: 18px; font-weight: 800; white-space: nowrap; line-height: 27px; }
+.st-key-nav [data-testid="stPageLink-NavLink"] { padding: 0 0 3px; margin: 5px 0 0; border-radius: 0;
+  background: none; border-bottom: 3px solid transparent; }
+.st-key-nav [data-testid="stPageLink-NavLink"] p { font-size: 16px; line-height: 24px;
+  color: var(--ink); white-space: nowrap; margin: 0; }
+.st-key-nav [data-testid="stPageLink-NavLink"]:hover { border-color: var(--soft); }
+.st-key-nav .st-key-nav_open [data-testid="stPageLink-NavLink"] { border-color: var(--red); }
+.st-key-nav .st-key-nav_open p { font-weight: 600; }
+
+/* The drawing. Its lowest part is the dark water, so the board continues it. */
+.sky { background: var(--sky); position: relative; min-height: 380px; overflow: hidden;
+  padding: 2px var(--side) 248px; }
+.sky h1, .sky .lead { position: relative; z-index: 1; }
+.sky .lead { font-size: 18px; margin: 0; }
+.sky img { position: absolute; left: 0; bottom: 0; width: 100%; height: 380px; max-width: none; }
+.sky img.ph, .bridge img.ph { display: none; }
+.bridge { background: var(--sky); height: 90px; overflow: hidden; }
+.bridge img { display: block; width: 100%; height: 90px; max-width: none; }
+
+/* The dark board */
+/* One pixel over the drawing: no light seam at fractional zoom levels. */
+.st-key-board { background: var(--board); color: #fff; padding: 23px var(--side) 26px; gap: 14px;
+  margin-top: -1px; position: relative; }
+.st-key-board h1 { color: #fff; max-width: 28em; font-size: 38px; }
+.st-key-board .lead { font-size: 16px; color: #DCE8E8; margin: 0 0 14px;
+  max-width: 75em; }
+.st-key-filterline { gap: 14px; }
+.stApp .stHtml p.choice { margin: 0; font-weight: 600; }
+.st-key-filterline [data-testid="stPopover"] button { background: transparent; color: #fff;
+  border: 1px solid var(--pale); min-height: 34px; padding: 2px 12px; }
+.st-key-filterline [data-testid="stPopover"] button p { font-size: 16px; }
+.st-key-filterline [data-testid="stPopover"] button:hover { background: var(--board-light); }
+.st-key-board .stApp button:focus-visible, .st-key-board :is(button, summary):focus-visible {
+  outline-color: #fff; }
+
+.row, .head { display: grid; grid-template-columns: 200px minmax(0, 1fr) 120px 110px; gap: 24px; }
+.head { font-size: 15px; color: var(--pale); padding-bottom: 7px; }
+.head div:nth-child(n+3), .row .late, .cx { text-align: right; }
+.row { border-top: 1px solid var(--line); padding-top: 10px; align-items: end; }
+.to { align-self: center; }
+.to b { display: block; font-size: 23px; font-weight: 700; line-height: 1.15; }
+.to span { font-size: 15px; color: var(--pale); }
+.row .late { font-size: 38px; font-weight: 800; color: var(--late); line-height: 1;
+  align-self: center; }
+.cx { font-size: 23px; font-weight: 600; align-self: center; }
+
+/* One bar per day. The whole column reacts to the pointer, not only the bar. */
+.bars { position: relative; height: 72px; display: flex; }
+.bars b { position: absolute; top: 0; bottom: 0; background: var(--board-light); }
+.bars i { position: relative; flex: 1 1 0; min-width: 0; }
+.bars i::before { content: ""; position: absolute; left: 0; right: -.4px; bottom: 0; height: var(--h);
+  background: var(--late); }
+.bars i:hover::before { background: #fff; }
+.months { position: relative; height: 22px; border-top: 1px solid var(--line); font-size: 15px;
+  color: var(--pale); }
+.months span { position: absolute; top: 4px; white-space: nowrap; }
+
+/* Text that appears when pointing at a day or an hour */
+[data-t]:hover::after { content: attr(data-t); position: absolute; z-index: 5; bottom: 100%;
+  left: 50%; transform: translateX(-50%); background: #fff; color: var(--ink);
+  border: 1px solid var(--board); padding: 4px 9px; font: 400 15px/1.35 Overpass, sans-serif;
+  white-space: nowrap; pointer-events: none; }
+[data-t].l:hover::after { left: 0; transform: none; }
+[data-t].r:hover::after { left: auto; right: 0; transform: none; }
+
+/* The light page below */
+.st-key-main { padding: 36px var(--side) 48px; gap: 36px; }
+/* A heading alone belongs to the table or the code below it. */
+.st-key-main .stHtml h2:only-child { margin-bottom: -24px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 56px; }
+.two + .two { margin-top: 44px; }
+.st-key-main .stHtml p { color: var(--soft); max-width: 48em; }
+.st-key-main .stHtml p.strong { color: var(--ink); }
+.st-key-main ul.lines { margin: 0 0 16px; padding: 0; list-style: none; }
+.st-key-main ul.lines li { padding: 0 0 8px; margin: 0; font-size: 16px; }
+
+.heat { display: grid; grid-template-columns: 44px repeat(24, minmax(0, 1fr)); gap: 2px; }
+.heat i { font-style: normal; height: 25px; font-size: 15px; color: var(--soft);
+  position: relative; }
+.heat .h { white-space: nowrap; }
+.heat .none { background: #fff; }
+.heat .top { outline: 3px solid var(--ink); z-index: 1; }
+.heat.big i { height: 40px; line-height: 40px; }
+.heat.big .c { text-align: center; }
+.heat.big .corner, .heat.big .h { height: 26px; line-height: 26px; text-align: center; }
+
+.stApp ol.line { list-style: none; margin: 0; padding: 0; }
+.stApp ol.line li { display: grid; grid-template-columns: 22px 128px minmax(0, 1fr) 60px;
+  gap: 12px; align-items: center; height: 35px; margin: 0; padding: 0; font-size: 16px; }
+.line li b { font-weight: 600; }
+.line li span { position: relative; height: 100%; }
+.line li span::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; width: 6px;
+  background: var(--board); }
+.line li:first-child span::before { top: 50%; }
+.line li:last-child span::before { bottom: 50%; }
+.line .stop::after { content: ""; position: absolute; left: 1px; top: calc(50% - 13px);
+  width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 5px solid var(--board);
+  box-sizing: border-box; }
+.stApp ol.line li.water { height: 25px; background: #A9C6CB; }
+.line .water i { font-style: italic; color: #1D4A54; grid-column: 2 / 5; font-size: 15px; }
+.line s { height: 14px; display: block; text-decoration: none; }
+.line u { display: block; height: 100%; background: var(--brick); text-decoration: none; }
+.line em { font-style: normal; font-weight: 700; text-align: right; }
+.line .pale { color: #566E6D; }
+.line .pale b, .line .pale em { font-weight: 400; }
+.line .pale u { background: #D2AAA0; }
+
+table.plain { border-collapse: collapse; width: 100%; font-size: 15px; }
+.plain th { font-weight: 400; color: var(--soft); vertical-align: bottom; line-height: 1.25; }
+.plain th, .plain td { text-align: right; padding: 6px 0 6px 14px; border: 0;
+  border-bottom: 1px solid #C3CFCE; }
+.plain th:first-child, .plain td:first-child { text-align: left; padding-left: 0;
+  white-space: nowrap; }
+
+.st-key-footer { padding: 18px var(--side) 40px; border-top: 1px solid #C3CFCE; }
+.st-key-footer p { font-size: 15px; color: var(--soft); max-width: 60em; }
+.st-key-footer [data-testid="stCaptionContainer"] { opacity: 1; color: var(--soft); }
+
+/* Stations and lines: the departure board */
+.dep { display: grid; align-items: center; gap: 24px;
+  grid-template-columns: 28px minmax(180px, 1fr) minmax(0, 1.6fr) 90px 90px 110px 14px; }
+.dephead { font-size: 15px; color: var(--pale); padding-bottom: 7px; }
+.dephead span:nth-child(n+4), .dep .late, .dep .late ~ span { text-align: right; }
+.departures details { border-top: 1px solid var(--line); }
+.departures summary { list-style: none; cursor: pointer; padding: 7px 0; font-size: 18px; }
+.departures summary::-webkit-details-marker { display: none; }
+.departures summary::after { content: ""; width: 8px; height: 8px; margin-left: 2px;
+  border: solid var(--pale); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.departures details[open] summary::after { transform: rotate(-135deg); }
+.departures summary:hover { background: var(--board-light); }
+.dep .n { color: var(--pale); text-align: right; }
+.dep .name { font-weight: 600; }
+.dep .name small { display: inline-block; margin-left: 10px; font-size: 15px; font-weight: 400;
+  color: var(--pale); }
+.dep .late { color: var(--late); font-weight: 700; font-size: 20px; }
+.strip { width: 100%; height: 26px; display: block; border-bottom: 1px solid var(--line); }
+.stApp ul.open { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 24px;
+  list-style: none; margin: 0; padding: 10px 0 22px 52px; }
+.stApp ul.open li { margin: 0; padding: 0; font-size: 15px; }
+.open :is(b, strong, span) { display: block; }
+.open strong { color: var(--late); }
+.open span { color: var(--pale); }
+.st-key-board [data-testid="stWidgetLabel"] p { color: #fff; font-size: 16px; }
+
+/* Switches and saved questions on the dark board */
+.st-key-board button[role="radio"] { background: transparent; border-color: var(--pale);
+  color: #fff; }
+.st-key-board button[role="radio"] p { font-size: 16px; }
+.st-key-board button[role="radio"]:hover { background: var(--board-light); color: #fff; }
+/* Streamlit restyles the picked one again while the pointer is on it. */
+.st-key-board button[role="radio"][aria-checked="true"] { background: #fff !important;
+  border-color: #fff !important; color: var(--ink) !important; }
+/* The circle of a saved question: a ring, filled when picked */
+.st-key-saved [data-testid="stRadioOption"] > div > div:first-child { background: transparent;
+  border: 2px solid var(--pale); }
+.st-key-saved [data-testid="stRadioOption"][data-selected] > div > div:first-child > div {
+  background: #fff; width: 8px; height: 8px; }
+.st-key-saved [data-testid="stRadioOption"]:has(:focus-visible) { outline: 3px solid #fff; }
+.st-key-saved [role="radiogroup"] { gap: 10px; }
+.st-key-board [data-testid="stRadio"] p { color: #fff; font-size: 16px; }
+.st-key-answer { gap: 6px; }
+.st-key-answer h1 { font-size: 46px; max-width: 24em; line-height: 1.1; }
+.st-key-answer [data-testid="stMarkdownContainer"] p { font-size: 22px; line-height: 1.4;
+  max-width: 48em; color: #fff; }
+.st-key-answer p.verdict { color: var(--pale); font-weight: 600; margin: 4px 0 10px; }
+
+/* Times */
+.stApp ol.slots { margin: 6px 0 16px; padding-left: 1.3em; }
+.stApp ol.slots li { font-size: 16px; padding: 2px 0; margin: 0; }
+.only-small { display: none; }
+
+/* Data quality */
+.stApp ul.findings { list-style: none; margin: 0; padding: 0; }
+.stApp ul.findings li { display: grid; grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1.5fr);
+  gap: 2px 24px; border-top: 1px solid var(--line); padding: 12px 0; margin: 0; font-size: 16px; }
+.findings b { font-weight: 600; font-size: 18px; }
+.findings strong { text-align: right; font-size: 20px; }
+.stApp .findings p { margin: 0; }
+.findings small { grid-column: 1 / 4; font-size: 15px; color: var(--pale); }
+.st-key-main ul.ruled li { border-bottom: 1px solid #C3CFCE; padding: 7px 0; }
+.st-key-main ul.limits { max-width: 56em; }
+.stApp ul.hours { list-style: none; margin: 0 0 16px; padding: 0; }
+.stApp ul.hours li { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 2px 12px;
+  margin: 0; padding: 4px 0; font-size: 15px; align-items: center; }
+.hours b { grid-row: 1 / 3; font-weight: 400; }
+.hours span { display: flex; align-items: center; gap: 8px; height: 16px; padding-right: 40px; }
+.hours u { display: block; height: 11px; background: var(--board); }
+.hours .own u { background: #7F9A9D; }
+.hours em { font-style: normal; line-height: 1; }
+
+/* Between phone and laptop the towers would stand behind the headline: it moves above them. */
+@media (min-width: 801px) and (max-width: 1300px) {
+  .sky { padding-bottom: 326px; }
+}
+/* On a very wide screen the drawing grows instead of losing the top of its towers. */
+@media (min-width: 1441px) {
+  .sky { padding-bottom: calc(26.39vw - 132px); }
+  .sky img { height: 26.39vw; }
+}
+@media (max-width: 1100px) {
+  .two { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+}
+@media (max-width: 800px) {
+  :root { --side: 18px; }
+  .stApp h1 { font-size: 33px; }
+  .st-key-nav { min-height: 64px; padding-top: 14px; gap: 16px; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; }
+  .st-key-nav > :first-child { margin-right: 0; }
+  .st-key-nav > * { flex-shrink: 0; }
+  /* The open page is scrolled into view, except the first one: there the name stays visible. */
+  .st-key-nav > :nth-child(n+3) .st-key-nav_open { scroll-initial-target: nearest; }
+  .sky { min-height: 0; padding: 0 18px; }
+  .sky .lead { font-size: 16px; margin-bottom: 4px; }
+  .sky img.wide, .bridge img.wide { display: none; }
+  .sky img.ph { display: block; position: static; width: calc(100% + 36px); margin: 0 -18px;
+    height: 215px; }
+  .bridge img.ph { display: block; }
+  .st-key-board { padding: 16px 18px 20px; }
+  .st-key-board h1 { font-size: 29px; }
+  .head:not(.foot), .cx { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding-top: 12px; }
+  .row .bars { grid-column: 1 / 3; order: 3; height: 58px; }
+  .foot { display: block; }
+  .months span:nth-child(even) { display: none; }
+  .st-key-main { padding: 26px 18px; }
+  .heat { grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 1px; }
+  .heat.big i { font-size: 15px; }
+  /* The text of a day or an hour stands above the whole picture, so it never leaves the screen. */
+  .heat { position: relative; }
+  .heat i, .bars i { position: static; }
+  .bars i { margin-right: -.4px;
+    background: linear-gradient(var(--late) 0 0) bottom / 100% var(--h) no-repeat; }
+  .bars i::before { content: none; }
+  .bars b { z-index: -1; }
+  .bars { isolation: isolate; }
+  [data-t]:hover::after, [data-t].l:hover::after, [data-t].r:hover::after { left: 0; right: auto;
+    transform: none; }
+  .heat.big .c { font-size: 0; }
+  .stApp ol.line li { grid-template-columns: 22px 112px minmax(0, 1fr) 54px; gap: 10px; }
+  .plain .wide { display: none; }
+  .only-small { display: inline; }
+  .dephead { display: none; }
+  .departures summary { grid-template-columns: 24px minmax(0, 1fr) 62px 14px; gap: 4px 10px; }
+  .departures .strip { grid-column: 2 / 4; grid-row: 2; height: 20px; }
+  .departures .late ~ span { display: none; }
+  .stApp ul.open { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 34px; }
+  .st-key-answer h1 { font-size: 33px; }
+  .st-key-answer [data-testid="stMarkdownContainer"] p { font-size: 18px; }
+  .stApp ul.findings li { grid-template-columns: minmax(0, 1fr) auto; }
+  .stApp .findings p, .findings small { grid-column: 1 / 3; }
+  .st-key-footer { padding: 18px 18px 32px; }
+}
+
+/* Streamlit's own small text and pale code colours, raised to the same minimum as the rest */
+[data-testid="stExpander"] summary p, [data-testid="stPopoverBody"] :is(p, input, div) {
+  font-size: 15px; }
+[data-testid="stCode"] :is(code, span) { font-size: 15px; color: var(--ink) !important; }

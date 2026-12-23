@@ -1,21 +1,42 @@
 [theme]
 base = "light"
-primaryColor = "#1F4E79"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F5F6F8"
-textColor = "#1F2328"
-linkColor = "#1F4E79"
-borderColor = "#D9DCE1"
-headingFontWeights = [600, 600, 600, 500, 500, 500]
-headingFontSizes = ["2.25rem", "1.5rem", "1.25rem"]
-baseRadius = "8px"
-chartCategoricalColors = ["#1F4E79", "#5F6670", "#858B94"]
+font = "Overpass, sans-serif"
+headingFont = "Overpass, sans-serif"
+primaryColor = "#143840"
+backgroundColor = "#E7EDEC"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14292E"
+linkColor = "#143840"
+borderColor = "#7F9A9D"
+baseRadius = "3px"
+
+[[theme.fontFaces]]
+family = "Overpass"
+url = "app/static/overpass-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Overpass"
+url = "app/static/overpass-latin-600-normal.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Overpass"
+url = "app/static/overpass-latin-700-normal.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Overpass"
+url = "app/static/overpass-latin-800-normal.woff2"
+weight = 800
 
 [client]
 toolbarMode = "viewer"
 
 [server]
 headless = true
+# Serves the fonts in dashboard/static, so nothing is loaded from another site.
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false

@@ -1,44 +1,39 @@
-"""Shared dashboard pieces: data loading, sidebar filters, colours and the footer."""
+"""Shared dashboard pieces: data loading, filters, the drawing on top and the footer."""
 
 from __future__ import annotations
 
+import base64
 import json
+from html import escape
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from hamburg_rail.metrics import Filters, apply_filters, month_name
+from hamburg_rail.metrics import Filters, apply_filters, group_rates, month_name
 
-AGG_DIR = Path(__file__).resolve().parents[1] / "data" / "aggregates"
+from words import period_words, short_station, some
 
-# Design rules: white, greys and one accent. No category colours: the accent marks the one
-# thing that matters in a chart (computed from the data), everything else is grey.
-# Contrast on white, measured: ACCENT 8.66:1, INK 15.80:1, SECONDARY 7.85:1, MUTED 5.80:1,
-# GREY_LINE 3.43:1 (lines only, above the 3:1 rule for graphics). GRID is decoration.
-ACCENT = "#1F4E79"
-INK = "#1F2328"
-SECONDARY = "#4B5260"
-MUTED = "#5F6670"
-GREY_LINE = "#858B94"
-GREY_FILL = "#C5CAD1"
-GRID = "#E3E6EA"
-BAND = "#F0F2F4"  # background band for months with missing data; MUTED text on it 5.2:1
-CATEGORY_ORDER = ["S-Bahn", "Regional", "Long-distance"]
-# One-hue ramp from light grey to the accent, for magnitudes (heatmap).
-SEQUENTIAL = ["#EEF1F4", "#C9D3DE", "#9DB0C5", "#6F8CAA", "#466B90", "#1F4E79"]
-# Months with at least this many missing source hours are marked in the monthly charts.
+ROOT = Path(__file__).resolve().parents[1]
+AGG_DIR = ROOT / "data" / "aggregates"
+
+# Late arrivals are always brick (#A5412D) on light and signal light on dark. Nothing else is.
+# Contrast, measured: late on the board 7.1:1, brick on the page 5.2:1, soft text on the page
+# 5.7:1, pale text on the board 8.8:1.
+BOARD = "#143840"
+BOARD_LINE = "#3A6068"
+BOARD_TEXT = "#C9DBDC"
+LATE = "#FFB44A"
+CATEGORY_ORDER = ["Long-distance", "Regional", "S-Bahn"]
+CATEGORY_TYPES = {
+    "Long-distance": "ICE, IC, EC, FlixTrain",
+    "Regional": "RE, RB and others",
+    "S-Bahn": "all S-Bahn lines",
+}
+# Months with at least this many missing source hours are marked in the pictures.
 MANY_MISSING_HOURS = 24
-FONT = "Source Sans, sans-serif"
-
-ON_TIME_HELP = (
-    "Share of arrivals less than 6 minutes after the planned arrival time "
-    "(Deutsche Bahn's threshold). Cancelled arrivals and first stops are not counted."
-)
-CANCEL_HELP = "Share of planned stops where the arrival or the departure was cancelled."
-DELAY_HELP = (
-    "Mean arrival delay in minutes over non-cancelled arrivals; early arrivals count negative."
-)
+# Below this many arrivals a rate says more about chance than about trains.
+MIN_ARRIVALS = 100
 
 
 @st.cache_data
@@ -78,102 +73,145 @@ def _restore(key: str, default: object = None) -> dict:
     return {"key": key, "on_change": _remember, "args": (key,)}
 
 
-def sidebar_filters() -> Filters:
-    """Date range, station and train type filters, shared by all pages."""
+def picked_types() -> list[str]:
+    """Train types chosen by hand (not the ones that follow from a category)."""
+    return list(st.session_state.get("types", []))
+
+
+def station_names() -> dict[str, str]:
+    """station_id -> short name, sorted by name."""
+    stations = load("dim_station")
+    names = {
+        i: short_station(n)
+        for i, n in zip(stations["station_id"], stations["station_name"], strict=True)
+    }
+    return dict(sorted(names.items(), key=lambda item: item[1]))
+
+
+def filter_line() -> Filters:
+    """The button "Filter" and, next to it, the choice in words. Shared by all pages."""
     agg = load("agg_station_hour_daily")
-    stations = load("dim_station").sort_values("station_name")
+    names = station_names()
     first, last = agg["service_date"].min(), agg["service_date"].max()
 
-    st.sidebar.header("Filters")
-    picked = st.sidebar.date_input(
-        "Date range", min_value=first, max_value=last, **_restore("dates", (first, last))
-    )
-    start, end = (
-        (picked if len(picked) == 2 else (picked[0], picked[0])) if picked else (first, last)
-    )
-
-    names = dict(zip(stations["station_id"], stations["station_name"], strict=True))
-    chosen = st.sidebar.multiselect(
-        "Stations",
-        options=list(names),
-        format_func=names.get,
-        placeholder="All stations",
-        **_restore("stations"),
-    )
-
-    categories = st.sidebar.multiselect(
-        "Train category",
-        options=CATEGORY_ORDER,
-        placeholder="All categories",
-        **_restore("categories"),
-    )
-    types_in_scope = agg if not categories else agg[agg["train_category"].isin(categories)]
-    type_options = sorted(types_in_scope["train_type"].unique())
-    restore_types = _restore("types")
-    # A kept train type that the new category no longer offers would make Streamlit fail.
-    st.session_state["types"] = [t for t in st.session_state.get("types", []) if t in type_options]
-    types = st.sidebar.multiselect(
-        "Train type",
-        options=type_options,
-        **restore_types,
-        placeholder="All types in category",
-        help="For example S, RE, ICE. Buses and freight are never counted.",
-    )
+    with st.container(key="filterline", horizontal=True, vertical_alignment="center"):
+        with st.popover("Filter"):
+            picked = st.date_input(
+                "Date range", min_value=first, max_value=last, **_restore("dates", (first, last))
+            )
+            start, end = (
+                (picked if len(picked) == 2 else (picked[0], picked[0]))
+                if picked
+                else (first, last)
+            )
+            chosen = st.multiselect(
+                "Stations",
+                options=list(names),
+                format_func=names.get,
+                placeholder="All stations",
+                **_restore("stations"),
+            )
+            categories = st.multiselect(
+                "Train category",
+                options=CATEGORY_ORDER,
+                placeholder="All categories",
+                **_restore("categories"),
+            )
+            in_scope = agg if not categories else agg[agg["train_category"].isin(categories)]
+            type_options = sorted(in_scope["train_type"].unique())
+            restore_types = _restore("types")
+            # A kept train type that the new category no longer offers would make Streamlit fail.
+            st.session_state["types"] = [t for t in picked_types() if t in type_options]
+            types = st.multiselect(
+                "Train type",
+                options=type_options,
+                **restore_types,
+                placeholder="All types in category",
+                help="For example S, RE, ICE. Buses and freight are never counted.",
+            )
+        trains = some(types or categories, "train types", "All trains")
+        places = some([names[s] for s in chosen], "stations", "all stations")
+        words = f"{trains}, {places}, {period_words(start, end)}"
+        st.html(f'<p class="choice">{escape(words)}</p>', width="content")
     if categories and not types:
         types = type_options
     return Filters(start=start, end=end, stations=tuple(chosen), train_types=tuple(types))
 
 
-def filtered(name: str, f: Filters) -> pd.DataFrame:
-    """Filtered aggregate; stops the page with a clear message when nothing matches."""
-    df = apply_filters(load(name), f)
-    if df.empty or df["planned_stops"].sum() == 0:
+def full_period(f: Filters) -> bool:
+    dates = load("agg_station_hour_daily")["service_date"]
+    return f.start == dates.min() and f.end == dates.max()
+
+
+def no_stops(df: pd.DataFrame) -> bool:
+    return df.empty or df["planned_stops"].sum() == 0
+
+
+def stop_empty() -> None:
+    """Clear message instead of a page without numbers."""
+    with st.container(key="main"):
         st.info(
             "No train stops match these filters. Try a longer date range, more stations, "
             "or another train type."
         )
-        footer()
-        st.stop()
-    return df
+    footer()
+    st.stop()
 
 
-def style(fig, height: int, title: str | None = None):
-    """Shared chart look: quiet grid, muted labels, no legend unless asked."""
-    fig.update_layout(
-        height=height,
-        title={"text": title, "font": {"size": 16, "color": INK}} if title else None,
-        font={"family": FONT, "color": SECONDARY, "size": 13},
-        paper_bgcolor="white",
-        plot_bgcolor="white",
-        margin={"l": 8, "r": 16, "t": 48 if title else 8, "b": 8},
-        hoverlabel={"bgcolor": "white", "bordercolor": GRID, "font": {"color": INK}},
-        showlegend=False,
+@st.cache_data
+def _drawing(name: str) -> str:
+    svg = (Path(__file__).parent / "assets" / f"{name}.svg").read_bytes()
+    return "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
+
+
+def _pictures(alt: str) -> str:
+    return (
+        f'<img class="wide" alt="{alt}" src="{_drawing("hamburg_wide")}">'
+        f'<img class="ph" alt="{alt}" src="{_drawing("hamburg_phone")}">'
     )
-    fig.update_xaxes(gridcolor=GRID, linecolor=GRID, tickfont={"color": MUTED}, zeroline=False)
-    fig.update_yaxes(gridcolor=GRID, linecolor=GRID, tickfont={"color": MUTED}, zeroline=False)
-    return fig
 
 
-def month_mid(year_month: str) -> pd.Timestamp:
-    """Middle of the month, so a monthly point sits under its centred month label."""
-    return pd.Timestamp(f"{year_month}-01") + pd.Timedelta(days=14)
+def sky(headline: str, lead: str) -> None:
+    """The full drawing with the headline in the sky. Only on the Overview."""
+    alt = (
+        "Hamburg from the Elbe: Michel, town hall, Elbphilharmonie and warehouses, "
+        "in front a red S-Bahn on a steel bridge"
+    )
+    st.html(
+        f'<div class="sky"><h1>{escape(headline)}</h1><p class="lead">{escape(lead)}</p>'
+        f"{_pictures(alt)}</div>"
+    )
 
 
-def month_axis(fig) -> None:
-    """Date x-axis with labels centred on each month. No fixed tick step, so Plotly shows
-    every month on a laptop and every second or third month on a phone."""
-    fig.update_xaxes(
-        type="date", tickformat="%b %Y", ticklabelmode="period", tickangle=0,
-        title=None, showgrid=False,
-    )  # fmt: skip
+def bridge() -> None:
+    """The low strip of the same bridge above the dark board of the other pages."""
+    st.html(f'<div class="bridge">{_pictures("")}</div>')
 
 
-def percent_column(label: str, help: str | None = None):
-    """Table column for a rate, always with one decimal place ('90.6%').
+def title(text: str, lead: str = "") -> None:
+    more = f'<p class="lead">{escape(lead)}</p>' if lead else ""
+    st.html(f"<h1>{escape(text)}</h1>{more}")
 
-    Use with `as_percent`, which turns the 0-1 rate into a 0-100 number for display.
+
+def heat_cells(df: pd.DataFrame, column: str, base: str) -> tuple[pd.DataFrame, int]:
+    """Rates per weekday and hour, and the number of stops below which a cell stays white.
+
+    The limit is 5 % of an average cell, so the few trains in the quiet night hours do not
+    decide which hour is the worst.
     """
-    return st.column_config.NumberColumn(label, format="%.1f%%", help=help)
+    weekday = df["service_date"].map(lambda d: d.isoweekday())
+    cells = group_rates(df.assign(iso_weekday=weekday), ["iso_weekday", "planned_hour"])
+    limit = max(MIN_ARRIVALS, round(0.05 * cells[base].mean()))
+    cells.loc[cells[base] < limit, column] = float("nan")
+    return cells, limit
+
+
+def filtered(name: str, f: Filters) -> pd.DataFrame:
+    """Filtered aggregate; stops the page with a clear message when nothing matches."""
+    df = apply_filters(load(name), f)
+    if no_stops(df):
+        stop_empty()
+    return df
 
 
 def as_percent(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
@@ -181,54 +219,21 @@ def as_percent(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     return df.assign(**{c: df[c] * 100 for c in columns if c in df})
 
 
-def with_month_names(df: pd.DataFrame, column: str = "year_month") -> pd.DataFrame:
-    """Copy of `df` with '2026-04' shown as 'Apr 2026'."""
-    return df.assign(**{column: df[column].map(month_name)})
-
-
-def page_style() -> None:
-    """Small CSS: tabular figures, and a 2 x 2 KPI grid on phones instead of 4 stacked cards."""
-    st.html(
-        """<style>
-        [data-testid="stMetricValue"], [data-testid="stDataFrame"], .tabular
-            { font-variant-numeric: tabular-nums; }
-        [data-testid="stMainBlockContainer"] { padding-top: 3.5rem; }
-        h1 { padding-bottom: 0.25rem; }
-        .stMarkdown p.headline { font-size: 1.125rem !important; line-height: 1.5; color: #3C4043;
-            margin: 0 0 0.5rem 0; }
-        @media (max-width: 640px) {
-          [data-testid="stMainBlockContainer"] { padding-top: 3.5rem !important; }
-          h1 { font-size: 1.5rem !important; line-height: 1.2 !important; padding-bottom: 4px; }
-          .stMarkdown p.headline { font-size: 1rem !important; line-height: 1.4; }
-          /* Plotly shows its toolbar all the time on touch screens, over the chart title. */
-          .modebar-container { display: none !important; }
-          .st-key-kpis [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: 8px; }
-          .st-key-kpis [data-testid="stColumn"] {
-            flex: 1 1 calc(50% - 4px) !important; min-width: calc(50% - 4px) !important; }
-          .st-key-kpis [data-testid="stMetric"] { padding: 8px 12px; }
-          .st-key-kpis [data-testid="stMetricValue"] { font-size: 1.375rem; }
-          .st-key-kpis [data-testid="stMetricLabel"] { margin-bottom: 0; }
-          .st-key-summary h3 { padding-top: 0; }
-          .st-key-summary li { margin-bottom: 0; font-size: 0.9375rem; line-height: 1.4; }
-        }
-        </style>"""
-    )
-
-
-def pct(value: float) -> str:
-    return "–" if pd.isna(value) else f"{value:.1%}"
+def percent_column(label: str, help: str | None = None):
+    """Table column for a rate, always with one decimal place ('90.6%'). Use with `as_percent`."""
+    return st.column_config.NumberColumn(label, format="%.1f%%", help=help)
 
 
 def footer() -> None:
     meta = metadata()
-    st.divider()
-    st.caption(
-        "Independent student project, not affiliated with Deutsche Bahn. "
-        "Data: Deutsche Bahn, via the "
-        "[piebro/deutsche-bahn-data](https://github.com/piebro/deutsche-bahn-data) project, "
-        "licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
-        "Filtered to Hamburg stations and aggregated for this dashboard. "
-        f"Period {month_name(meta['first_month'])} to {month_name(meta['last_month'])}, "
-        f"built {pd.Timestamp(meta['built_at']).strftime('%d %b %Y')}. "
-        "The data contains no reasons for delays."
-    )
+    with st.container(key="footer"):
+        st.caption(
+            "Independent student project, not affiliated with Deutsche Bahn. "
+            "Data: Deutsche Bahn, via the "
+            "[piebro/deutsche-bahn-data](https://github.com/piebro/deutsche-bahn-data) project, "
+            "licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
+            "Filtered to Hamburg stations and aggregated for this dashboard. "
+            f"Period {month_name(meta['first_month'])} to {month_name(meta['last_month'])}, "
+            f"built {pd.Timestamp(meta['built_at']).strftime('%d %b %Y')}. "
+            "The data contains no reasons for delays."
+        )
