@@ -418,47 +418,41 @@ def add_cells(wh: pd.DataFrame, min_cell: int) -> pd.DataFrame:
 
 
 def social_preview(m: dict, cat: pd.DataFrame) -> None:
-    """A 1280x640 card: title, one finding, the category bars. No logos."""
-    worst = cat["punctuality_rate"].idxmin()
-    bars = []
-    for name, row in cat.iterrows():
-        width = 100 * row["punctuality_rate"]
-        colour = "#1F4E79" if name == worst else "#C4C9D2"
-        bars.append(
-            f'<div class="row"><div class="lab">{name}<span>{num(row["punctuality_stops"])}'
-            f' arrivals</span></div><div class="track"><div class="bar" style="width:{width:.1f}%;'
-            f'background:{colour}"></div><b>{pct(row["punctuality_rate"])}%</b></div></div>'
-        )
+    """A 1280x640 card in the look of the dashboard: the drawing, one finding, late per category."""
+    late = (1 - cat["punctuality_rate"]).sort_values(ascending=False)
+    rows = "".join(
+        f'<div class="row"><b>{name}</b><i><u style="width:{100 * share:.1f}%"></u></i>'
+        f"<strong>{pct(share)}% late</strong></div>"
+        for name, share in late.items()
+    )
     html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Social preview</title>
 <style>
+  @font-face {{ font-family: Overpass; font-weight: 400;
+    src: url(../../dashboard/static/overpass-latin-400-normal.woff2); }}
+  @font-face {{ font-family: Overpass; font-weight: 700;
+    src: url(../../dashboard/static/overpass-latin-700-normal.woff2); }}
   * {{ box-sizing: border-box; margin: 0; }}
-  body {{ width: 1280px; height: 640px; background: #fff; color: #1c2430;
-         font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", sans-serif;
-         padding: 52px 88px 44px; display: flex; flex-direction: column; }}
-  .kicker {{ font-size: 24px; color: #5b6573; }}
-  h1 {{ font-size: 52px; font-weight: 600; line-height: 1.1; margin-top: 12px; }}
-  p.find {{ font-size: 26px; color: #3a4452; margin-top: 18px; line-height: 1.35;
-           max-width: 1080px; }}
-  p.find b {{ color: #1F4E79; font-weight: 600; }}
-  .chart {{ margin-top: auto; display: grid; gap: 12px; }}
-  .row {{ display: grid; grid-template-columns: 250px 1fr; align-items: center; }}
-  .lab {{ font-size: 24px; text-align: right; padding-right: 20px; line-height: 1.1; }}
-  .lab span {{ display: block; font-size: 17px; color: #5b6573;
-              font-variant-numeric: tabular-nums; }}
-  .track {{ display: flex; align-items: center; gap: 12px; }}
-  .bar {{ height: 34px; border-radius: 0 4px 4px 0; }}
-  .track b {{ font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }}
-  .foot {{ font-size: 17px; color: #5b6573; margin-top: 24px; border-top: 1px solid #e3e6eb;
-          padding-top: 14px; }}
+  body {{ width: 1280px; height: 640px; background: #143840; color: #14292E; overflow: hidden;
+         font-family: Overpass, sans-serif; }}
+  .sky {{ position: relative; height: 422px; background: #D5E0E0; padding: 34px 56px 0; }}
+  .sky img {{ position: absolute; left: 0; bottom: 0; width: 100%; height: 380px; }}
+  h1 {{ position: relative; font-size: 44px; line-height: 1.08; max-width: 13em; }}
+  p {{ position: relative; font-size: 22px; margin-top: 10px; }}
+  .board {{ padding: 14px 56px 0; color: #fff; }}
+  .row {{ display: grid; grid-template-columns: 210px 1fr 190px; align-items: center;
+         height: 46px; font-size: 26px; }}
+  .row i {{ display: block; background: #24505A; height: 22px; }}
+  .row u {{ display: block; background: #FFB44A; height: 100%; }}
+  .row strong {{ color: #FFB44A; text-align: right; font-variant-numeric: tabular-nums; }}
+  .foot {{ font-size: 17px; color: #C9DBDC; margin-top: 12px; }}
 </style></head><body>
-<div class="kicker">Hamburg Rail Delays &middot; {m["FirstMonth"]} to {m["LastMonth"]}</div>
+<div class="sky"><img alt="" src="../../dashboard/assets/hamburg_wide.svg">
 <h1>How punctual are trains at Hamburg&rsquo;s {m["Stations"]} stations?</h1>
-<p class="find">{m["OnTime"]}% of arrivals were on time, but the average hides big gaps:
-<b>long-distance trains arrived on time only {m["OnTimeLongdistance"]}%</b> of the time.</p>
-<div class="chart">{"".join(bars)}</div>
-<div class="foot">On time: less than {m["Threshold"]} minutes late. Data: Deutsche Bahn via
-piebro/deutsche-bahn-data, CC BY 4.0. Independent student project.</div>
+<p>{m["FirstMonth"]} to {m["LastMonth"]}</p></div>
+<div class="board">{rows}
+<div class="foot">Late: {m["Threshold"]} minutes or more. Data: Deutsche Bahn via
+piebro/deutsche-bahn-data, CC BY 4.0. Independent student project.</div></div>
 </body></html>
 """
     (ROOT / "docs" / "screenshots" / "social_preview.html").write_text(html, encoding="utf-8")
